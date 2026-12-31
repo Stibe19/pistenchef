@@ -135,7 +135,7 @@ freshSnow();
 function hAt(x,z){const u=(x-X0)/CS,v=z/CS;if(u<0||v<0||u>=NX-1||v>=NZ-1)return baseH(x,z)+.8;const i=floor(u),j=floor(v),a=u-i,b=v-j,k=j*NX+i,s=q=>base[q]+snow[q];
  return(s(k)*(1-a)+s(k+1)*a)*(1-b)+(s(k+NX)*(1-a)+s(k+NX+1)*a)*b}
 const quality=k=>groom[k]*min(1,snow[k]/.22);
-let flutAn=false;
+let flutAn=false,bauO='0false',auf_=p=>p===0; // auf_: welche Pisten offen sind, wird in apply() gesetzt
 let Q=PISTE.map(()=>0);
 function measure(){const s=PISTE.map(()=>0),n=PISTE.map(()=>0);for(let k=0;k<N;k++)if(pm[k]){s[pm[k]-1]+=quality(k);n[pm[k]-1]++}Q=s.map((v,i)=>v/n[i])}
 
@@ -152,22 +152,26 @@ const pts=(n,f,size,color)=>{const p=new Float32Array(n*3);for(let i=0;i<n;i++)p
 const stars=pts(500,i=>{const a=hash(i,1)*6.28,h=.12+hash(i,2)*.85,r=2700*Math.sqrt(1-h*h);return[cos(a)*r,h*2700,sin(a)*r]},2,0xffffff);
 
 // Schneedecke in Kacheln, damit nur veränderte Stellen neu geladen werden
-const uF={value:0};
+const uF={value:0},uM={value:0}; // uM: Stärke der Markierung (Orange = präparieren, Rot = Schnee fehlt)
 const terrMat=new T.MeshLambertMaterial({color:0xffffff});
 terrMat.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 aS;varying vec3 vS;varying vec3 vP;').replace('#include <begin_vertex>','#include <begin_vertex>\nvS=aS;vP=position;');
  s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
-varying vec3 vS;varying vec3 vP;uniform float uF;
+varying vec3 vS;varying vec3 vP;uniform float uF;uniform float uM;
 float hh(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 float nn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+vec2(1,1)),f.x),f.y);}`)
  .replace('#include <color_fragment>',`float fd=clamp(1.-fwidth(vP.x)*3.2,0.,1.);
 float cord=sin(vP.x*17.)*fd;float mo=nn(vP.xz*.9)*.6+nn(vP.xz*2.7)*.4;
 vec3 raw=vec3(.95,.97,1.)-vec3(.34,.27,.17)*smoothstep(.35,.75,mo)*min(vS.z,1.);
-vec3 gr=vec3(.90,.95,1.)+cord*vec3(.10,.085,.06);
+vec3 gr=vec3(.93,.975,1.03)+cord*vec3(.13,.11,.08);
 vec3 cc=mix(raw,gr,smoothstep(.15,.85,vS.x));
 vec3 earth=mix(vec3(.36,.29,.2),vec3(.42,.42,.26),mo);
 float gl=step(.992,hh(floor(vP.xz*9.)+floor(cameraPosition.xz*.6)))*clamp(1.-fwidth(vP.x)*14.,0.,1.);
 diffuseColor.rgb*=mix(earth,cc+gl*.5,smoothstep(.03,.16,vS.y+mo*.05));`)
- .replace('#include <fog_fragment>','gl_FragColor.rgb+=diffuseColor.rgb*vec3(1.,.93,.78)*clamp(vS.z-1.,0.,1.)*uF*(.55+.45*sin(vP.z*.15));\n#include <fog_fragment>');s.uniforms.uF=uF};
+ .replace('#include <fog_fragment>',`gl_FragColor.rgb+=diffuseColor.rgb*vec3(1.,.93,.78)*clamp(vS.z-1.,0.,1.)*uF*(.55+.45*sin(vP.z*.15));
+float mk=uM*clamp(vS.z*2.-1.,0.,1.),lu=dot(gl_FragColor.rgb,vec3(.3,.5,.2)),wd=1.-smoothstep(.1,.17,vS.y),st=smoothstep(-.35,.35,sin((vP.x+vP.z)*2.6)*clamp(1.-fwidth(vP.x)*1.2,0.,1.));
+gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(1.,.42,.1)*(lu*.95+.07),mk*(1.-smoothstep(.45,.78,vS.x))*(1.-wd)*(.4+.2*st));
+gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(1.,.1,.12)*(lu*.9+.16),mk*wd*(.62+.25*st));
+#include <fog_fragment>`);s.uniforms.uF=uF;s.uniforms.uM=uM};
 const CH=32,chunks=[],dirty=new Set();
 {const idx=[];for(let j=0;j<CH;j++)for(let i=0;i<CH;i++){const a=j*(CH+1)+i,b=a+1,c=a+CH+1,d=c+1;idx.push(a,c,b,b,c,d)}const ib=new T.BufferAttribute(new Uint16Array(idx),1);
 for(let cj=0;cj<10;cj++)for(let ci=0;ci<CW;ci++){const ge=new T.BufferGeometry(),n=(CH+1)**2;for(const a of['position','normal','aS'])ge.setAttribute(a,new T.BufferAttribute(new Float32Array(n*3),3).setUsage(T.DynamicDrawUsage));ge.setIndex(ib);
@@ -175,7 +179,7 @@ for(let cj=0;cj<10;cj++)for(let ci=0;ci<CW;ci++){const ge=new T.BufferGeometry()
 function build(c){const ge=chunks[c].geometry,P=ge.attributes.position.array,M=ge.attributes.normal.array,S=ge.attributes.aS.array,ci=c%CW*CH,cj=floor(c/CW)*CH;let q=0;const s=k=>base[k]+snow[k];
  for(let j=cj;j<=cj+CH;j++)for(let i=ci;i<=ci+CH;i++,q+=3){const k=j*NX+i;P[q]=X0+i*CS;P[q+1]=s(k);P[q+2]=j*CS;
   const l=i?k-1:k,r=i<NX-1?k+1:k,d=j?k-NX:k,u=j<NZ-1?k+NX:k,nx=(s(l)-s(r))/((r-l)*CS),nz=(s(d)-s(u))/((u-d)/NX*CS),L=1/hypot(nx,1,nz);M[q]=nx*L;M[q+1]=L;M[q+2]=nz*L;
-  S[q]=groom[k];S[q+1]=snow[k];S[q+2]=pm[k]?(pm[k]===1&&flutAn?2:1):0}
+  S[q]=groom[k];S[q+1]=snow[k];S[q+2]=pm[k]?(!auf_(pm[k]-1)?.5:pm[k]===1&&flutAn?2:1):0}
  for(const a of['position','normal','aS'])ge.attributes[a].needsUpdate=true;if(!ge.boundingSphere)ge.computeBoundingSphere()}
 const buildAll=()=>{dirty.clear();for(let c=0;c<CW*10;c++)build(c)};
 function touch(i,j){for(const a of[floor((i-1)/CH),floor((i+1)/CH)])for(const b of[floor((j-1)/CH),floor((j+1)/CH)])if(a>=0&&a<CW&&b>=0&&b<10)dirty.add(b*CW+a)}
@@ -300,7 +304,7 @@ const ser=()=>({v:1,G,sn:b64(snow,150),gr:b64(groom,255),c:[cars.x,cars.z,cars.h
 const KEY='pistenchef.1';function save(){if(!G||mode==='menu')return;try{localStorage.setItem(KEY,JSON.stringify(ser()))}catch{}}
 function load(d){try{d=d?.G?d:JSON.parse(localStorage.getItem(KEY));if(!d?.G)return false;G=Object.assign(neu(),d.G);un(d.sn,snow,150);un(d.gr,groom,255);[cars.x,cars.z,cars.h,cars.fuel]=d.c;return true}catch{return false}}
 const open=p=>p===0||(p===1?!!G.own.rot:p===2?!!G.own.gondel:!!G.own.gondel&&!!G.own.schwarz),offene=()=>PISTE.map((_,i)=>i).filter(open),width=()=>G?.own.raupe?9:6.2;
-function apply(){poles.forEach((m,i)=>{m.visible=ANCHM[i].visible=open(i)});BAHN.forEach((b,i)=>{b.g.visible=offen(i)});hut.visible=!!G.own.huette;for(const k in BAU)BAU[k].visible=!!G.own[k];if(flutAn!==!!G.own.flut){flutAn=!!G.own.flut;buildAll()}CAN.forEach((c,i)=>{c.own=G.can.includes(i);c.on=c.own&&G.on.includes(i);c.g.visible=c.own});
+function apply(){poles.forEach((m,i)=>{m.visible=ANCHM[i].visible=open(i)});BAHN.forEach((b,i)=>{b.g.visible=offen(i)});hut.visible=!!G.own.huette;for(const k in BAU)BAU[k].visible=!!G.own[k];{const o=offene().join()+!!G.own.flut;if(o!==bauO){bauO=o;auf_=open;flutAn=!!G.own.flut;buildAll()}}CAN.forEach((c,i)=>{c.own=G.can.includes(i);c.on=c.own&&G.on.includes(i);c.g.visible=c.own});
  const s=width()/6.2;blade.scale.x=till.scale.x=s;cat.scale.setScalar(G.own.raupe?1.12:1);const g=chairG(G.own.sessel?2.6:1.4);BAHN[0].m.geometry.dispose();BAHN[0].m.geometry=g;if(G.own.fahrer&&!(G.fp!=null&&open(G.fp)))G.fp=offene().pop()}
 
 // ===== Meldungen, Anzeigen =====
@@ -319,7 +323,7 @@ function plan(g,W,H,k){const X=x=>(X1-x)/(X1-X0)*W,Z=z=>H-z/480*H,gross=k>2,pt=(
 function karte(){hud();const st=PISTE.map(()=>({n:0,g:0,d:0,s:0}));for(let k=0;k<N;k++)if(pm[k]){const q=st[pm[k]-1];q.n++;q.s+=snow[k];if(groom[k]>.7)q.g++;if(snow[k]<.12)q.d++}
  const pz=(a,b)=>Math.round(a/b*100),rat=q=>q.s/q.n>.65?'Viel Schnee: Die Fräse verdichtet ihn':q.d/q.n>.03?'Braucht Schnee: '+pz(q.d,q.n)+' % dünne Stellen':q.g/q.n<.75?(G.phase==='night'?'Noch präparieren':'Schlechter Zustand'):'In gutem Zustand';
  const an=CAN.filter(c=>c.on).length,ha=CAN.filter(c=>c.own).length,to=G.phase==='night'?mate.on:0;
- card(`<h2>Pistenplan</h2><div class="kg"><div><canvas id="gk" width="512" height="640" role="img" aria-label="Karte des Skigebiets"></canvas><p class="lg"><i style="background:#ebf7ff"></i>präpariert <i style="background:#f0823c"></i>unpräpariert <i style="background:#784e28"></i>zu wenig Schnee</p></div><ul>`+
+ card(`<h2>Pistenplan</h2><div class="kg"><div><canvas id="gk" width="512" height="640" role="img" aria-label="Karte des Skigebiets"></canvas><p class="lg"><i style="background:#ebf7ff"></i>präpariert <i style="background:#f0823c"></i>unpräpariert <i style="background:#cd1e2d"></i>zu wenig Schnee</p></div><ul>`+
  offene().map(i=>{const q=st[i],zu=G.phase==='day'&&G.zu&&(i===1||i===3);return`<li><span>${PISTE[i].name}${zu?', geschlossen':to&&G.fp===i?', zweiter Fahrer':''}<small>${pz(q.g,q.n)} % präpariert, ${Math.round(q.s/q.n*100)} cm Schnee</small><small class="ba"><u style="width:${pz(q.g,q.n)}%"></u></small><small>${rat(q)}</small></span><b>${Math.round(Q[i]*100)} %</b></li>`}).join('')+
  `<li><span>Schneekanonen<small>Hellblaue Punkte laufen, graue sind aus oder machen Pause</small></span><b>${an} von ${ha} an</b></li>`+
  (G.phase==='night'?`<li><span>Raupe<small>Oranger Punkt${to?', zweiter Fahrer gelb':''}</small></span><b>${Math.round(cars.fuel)} % Diesel</b></li><li><span>Zeit bis zum Morgen</span><b>${max(0,32-G.t).toFixed(1).replace('.',',')} Std.</b></li>`:BAHN.map((b,l)=>offen(l)?`<li><span>${b.name}</span><b>${sk.filter(q=>q.s==='q'&&q.l===l).length} warten</b></li>`:'').join('')+(R?'<li><span>Unfall<small>Roter Punkt auf der Karte</small></span></li>':''))+
@@ -327,7 +331,7 @@ function karte(){hud();const st=PISTE.map(()=>({n:0,g:0,d:0,s:0}));for(let k=0;k
  '</ul></div><button class="main x" data-a="close:0">Weiter</button>');$('card').scrollTop=0;plan($('gk').getContext('2d'),512,640,2.6)}
 $('map').onclick=()=>{if(!paused){sure=0;audio();karte()}};$('map').onkeydown=e=>{if(e.code==='Enter'||e.code==='Space'){e.preventDefault();$('map').click()}};
 function hud(){measure();$('iT').textContent=clock();$('iD').textContent='Tag '+G.day+', '+temp()+' °C';$('iM').textContent=chf(G.money);$('iQ').textContent=Math.round(qual()*100)+' %';
- for(let k=0;k<N;k++){const o=(NZ-1-floor(k/NX))*NX+(NX-1-k%NX),p=pm[k];let r=36,g=67,b=94;if(p&&open(p-1)){const q=groom[k];if(snow[k]<.09)r=120,g=78,b=40;else r=lerp(240,235,q),g=lerp(130,247,q),b=lerp(60,255,q)}mi.data[o*4]=r;mi.data[o*4+1]=g;mi.data[o*4+2]=b;mi.data[o*4+3]=255}
+ for(let k=0;k<N;k++){const o=(NZ-1-floor(k/NX))*NX+(NX-1-k%NX),p=pm[k];let r=36,g=67,b=94;if(p&&open(p-1)){const q=groom[k];if(snow[k]<.12)r=205,g=30,b=45;else r=lerp(240,235,q),g=lerp(130,247,q),b=lerp(60,255,q)}mi.data[o*4]=r;mi.data[o*4+1]=g;mi.data[o*4+2]=b;mi.data[o*4+3]=255}
  mx.putImageData(mi,0,0);plan(mg,256,320,2);
  if(G.phase==='day'){const qn=sk.filter(s=>s.s==='q'&&s.l===bi).length;$('lS').textContent=qn+' warten hier, '+G.came+' Gäste, Zufriedenheit '+Math.round(G.rep)+' %';speed()}btns()}
 const speed=()=>{const L=BAHN[bi];$('spd').value=L.t*10;$('bl').hidden=!offen(1);BAHN.forEach((b,i)=>{const e=$('bl'+i);e.className=(i===bi?'on ':'')+(b.ev?'al':'')});$('lV').textContent=L.t.toFixed(1).replace('.',',')+' m/s'};
@@ -347,16 +351,17 @@ function menu(){vorschau();const t=[['ziele','Ziele'],['schnee','Schnee'],['kauf
  if(tab==='ziele'){const g=rang(),n=RANG[RANG.indexOf(g)+1];h+='<ul>'+li(`${g[1]}<small>${n?'Noch '+(n[0]-G.st)+' Sterne bis '+n[1]:'Höchster Rang erreicht'}</small>`,`<b>${G.st} Sterne</b>`)+(G.auf||[]).map(a=>li(`Auftrag: ${AUF[a.k](a)}<small>${a.g} CHF und 1 Stern, Abrechnung am Abend</small>`,'')).join('')+li(`Heute: ${WET[G.wet].n}, ${WET[G.wet].t} °C${G.ev?', '+EV[G.ev][0]:''}${G.ev?'<small>'+EV[G.ev][1]+'</small>':''}`,'')+G.fc.map((f,i)=>li(`${['Morgen','Übermorgen','In drei Tagen'][i]}: ${WET[f.w].n}, ${WET[f.w].t} °C${f.e?', '+EV[f.e][0]:''}`,'')).join('')+li('Hilfe',knopf('hilfe:0','Anleitung'))+'</ul>'}
  if(tab==='schnee'){h+=`<p>Kanonen laufen nachts unter −2 °C und kosten ${KANONE_STUNDE} CHF pro Stunde. Liegt genug Schnee, machen sie von selbst Pause. Jetzt: ${temp()} °C. Schnee im Schnitt: ${offene().map(p=>PISTE[p].name+' '+tief(p+1)+' cm').join(', ')}.</p><ul>`+CAN.map((c,i)=>open(c.p)?li(`${PISTE[c.p].name}, ${['Mitte','unten','oben'][i%3]}`,c.own?`<button data-a="can:${i}" class="${c.on?'on':''}">${c.on?(c.voll?'Pause, genug Schnee':'Läuft'):'Einschalten'}</button>`:knopf('buyc:'+i,chf(KANONE_PREIS)+' CHF',G.money<KANONE_PREIS?'disabled':'')):'').join('')+'</ul>'}
  if(tab==='kauf')h+='<ul>'+SHOP.map(([k,n,d,p,vor,st])=>li(`${n}<small>${d}</small>`,G.own[k]?'<b>Gekauft</b>':vor&&!G.own[vor]?'<small>Zuerst Gondelbahn</small>':st&&G.st<st?`<small>Ab ${st} Sternen</small>`:knopf('buy:'+k,chf(p)+' CHF',G.money<p?'disabled':''))).join('')+'</ul>';
- if(tab==='preis')h+='<ul>'+li(`Pistenraupe<small>Zustand ${Math.round(G.zst)} %. Unter 40 % wird sie langsamer</small>`,G.zst<97?knopf('rep:0',chf(repk())+' CHF',G.money<repk()?'disabled':''):'<b>In Ordnung</b>')+(G.own.fahrer?li('Zweiter Fahrer<small>Präpariert diese Piste</small>',knopf('fp:0',PISTE[G.fp].name)):'')+li('Tageskarte<small>Hohe Preise schrecken Gäste ab</small>',`<span class="tabs"><button data-a="pr:-5" aria-label="billiger">−</button><b>${G.price} CHF</b><button data-a="pr:5" aria-label="teurer">+</button></span>`)+li('Zufriedenheit',`<b>${Math.round(G.rep)} %</b>`)+li('Grafik<small>Sparsam hilft, wenn das Bild ruckelt</small>',knopf('gfx:0',spar?'Sparsam':'Schön'))+li('Ton',knopf('snd:0',sound?'An':'Aus'))+li('Spielstand sichern<small>Als Code kopieren oder einen Code laden</small>',knopf('code:0','Öffnen'))+li('Neues Spiel<small>Beginnt wieder bei Tag 1</small>',knopf('reset:0','Neu beginnen'))+'</ul>';
+ if(tab==='preis')h+='<ul>'+li(`Pistenraupe<small>Zustand ${Math.round(G.zst)} %. Unter 40 % wird sie langsamer</small>`,G.zst<97?knopf('rep:0',chf(repk())+' CHF',G.money<repk()?'disabled':''):'<b>In Ordnung</b>')+(G.own.fahrer?li('Zweiter Fahrer<small>Präpariert diese Piste</small>',knopf('fp:0',PISTE[G.fp].name)):'')+li('Tageskarte<small>Hohe Preise schrecken Gäste ab</small>',`<span class="tabs"><button data-a="pr:-5" aria-label="billiger">−</button><b>${G.price} CHF</b><button data-a="pr:5" aria-label="teurer">+</button></span>`)+li('Zufriedenheit',`<b>${Math.round(G.rep)} %</b>`)+li('Markierung<small>Nachts: Orange noch präparieren, Rot zu wenig Schnee</small>',knopf('mark:0',markAn?'An':'Aus'))+li('Grafik<small>Sparsam hilft, wenn das Bild ruckelt</small>',knopf('gfx:0',spar?'Sparsam':'Schön'))+li('Ton',knopf('snd:0',sound?'An':'Aus'))+li('Spielstand sichern<small>Als Code kopieren oder einen Code laden</small>',knopf('code:0','Öffnen'))+li('Neues Spiel<small>Beginnt wieder bei Tag 1</small>',knopf('reset:0','Neu beginnen'))+'</ul>';
  card(h+'<button class="main x" data-a="close:0">Weiter</button>')}
 function codeKarte(m=''){card(`<h2>Spielstand sichern</h2><p>Kopiere den Code und speichere ihn, zum Beispiel in den Notizen. Zum Laden löschst du das Feld und fügst deinen Code ein. Die genaue Schneelage wird vereinfacht übernommen.</p><textarea id="cod" rows="3" spellcheck="false" autocapitalize="off" aria-label="Sicherungscode"></textarea><p id="cm" role="status"></p>${knopf('kopie:0','Code kopieren')}${knopf('laden:0','Code aus dem Feld laden')}<button class="main x" data-a="menu:0">Zurück</button>`);$('cod').value=codeAus();$('cm').textContent=m}
-function hilfe(){card('<h2>Anleitung</h2><ul>'+[['Raupe fahren','Mit dem Knüppel links lenken und Gas geben. Mit dem Finger über das Bild wischen, um dich umzusehen.'],['Fräse','Glättet die Piste. Orange auf der Karte wird weiss.'],['Schild','Schiebt Schnee mit und deckt braune Stellen beim Fahren zu. Schnee holst du neben der Piste oder bei einer Kanone.'],['Höhe','Tief schürft mehr Schnee ab, hoch legt eine dickere Schicht.'],['Winde','Oben an der gelben Säule einhängen, dann hält die Raupe auf steilen Pisten.'],['Karte','Oben rechts antippen. Der Pistenplan zeigt für jede Piste, wie viel präpariert ist und wie viel Schnee liegt.'],['Bahnen','Regler auf 3,5 m/s. Bei Sturz oder blockierter Türe sofort Nothalt, bei Sturm unter 2,5 m/s.'],['Rettung','Verletzt sich ein Gast, folgst du mit dem Schneemobil dem Pfeil zum roten Kreuz. Im Kreis hält es von selbst an und lädt auf. Danach dem Pfeil ins Tal folgen.']].map(([a,b])=>li(`${a}<small>${b}</small>`,'')).join('')+'</ul><button class="main x" data-a="menu:0">Zurück</button>')}
+function hilfe(){card('<h2>Anleitung</h2><ul>'+[['Raupe fahren','Mit dem Knüppel links lenken und Gas geben. Mit dem Finger über das Bild wischen, um dich umzusehen.'],['Fräse','Glättet die Piste. Orange auf der Karte wird weiss.'],['Schild','Schiebt Schnee mit und deckt braune Stellen beim Fahren zu. Schnee holst du neben der Piste oder bei einer Kanone.'],['Höhe','Tief schürft mehr Schnee ab, hoch legt eine dickere Schicht.'],['Winde','Oben an der gelben Säule einhängen, dann hält die Raupe auf steilen Pisten.'],['Markierung','Nachts sind Pisten orange, wo du noch präparieren musst, und rot, wo Schnee fehlt. Fertige Stellen sind hell mit Rillen. Ausschalten unter Betrieb.'],['Karte','Oben rechts antippen. Der Pistenplan zeigt für jede Piste, wie viel präpariert ist und wie viel Schnee liegt.'],['Bahnen','Regler auf 3,5 m/s. Bei Sturz oder blockierter Türe sofort Nothalt, bei Sturm unter 2,5 m/s.'],['Rettung','Verletzt sich ein Gast, folgst du mit dem Schneemobil dem Pfeil zum roten Kreuz. Im Kreis hält es von selbst an und lädt auf. Danach dem Pfeil ins Tal folgen.']].map(([a,b])=>li(`${a}<small>${b}</small>`,'')).join('')+'</ul><button class="main x" data-a="menu:0">Zurück</button>')}
 let sure=0;
 $('card').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const[a,v]=b.dataset.a.split(':');
  if(a==='hilfe')return hilfe();if(a==='code'){measure();return codeKarte()}if(a==='menu')return menu();
  if(a==='kopie'){const t=$('cod');t.value=codeAus();const ok=()=>{$('cm').textContent='Code kopiert.'},no=()=>{t.focus();t.select();$('cm').textContent='Code ist markiert. Tippe auf «Kopieren».'};try{navigator.clipboard.writeText(t.value).then(ok,no)}catch{no()}return}
  if(a==='laden'){const t=$('cod').value;if(t.trim()&&codeEin(t)){home();buildAll();vorschau();auftraege();begin('night',true);say('Spielstand geladen.',false,5)}else $('cm').textContent='Dieser Code ist nicht gültig. Dein Spiel ist unverändert.';return}
  if(a==='rep'&&G.money>=repk()){G.money-=repk();G.zst=100}
+ if(a==='mark'){markAn=!markAn;try{localStorage.setItem('pistenchef.mark',markAn?'1':'0')}catch{}}
  if(a==='gfx'){spar=!spar;try{localStorage.setItem('pistenchef.gfx',spar?'1':'0')}catch{}grafik()}
  if(a==='lawine'){G.ev=null;if(v==='spreng'){G.money-=400;G.zu=0}else if(v==='zu')G.zu=1;else{G.zu=0;G.risk=1}return begin('day',true)}
  if(a==='tab')tab=v;if(a==='can'){const i=+v;G.on=G.on.includes(i)?G.on.filter(q=>q!==i):[...G.on,i]}
@@ -376,7 +381,7 @@ $('menu').onclick=()=>{sure=0;menu()};
 function home(){Object.assign(cars,{x:GAR[0]-10,z:GAR[1]+16,h:-.3,v:0,fuel:100,till:false,blade:false,load:0,winch:-1})}
 function nextWeather(){vorschau();const f=G.fc.shift();G.wet=f.w;G.ev=f.e;G.zu=0;G.risk=0;vorschau();auftraege()}
 function begin(ph,fresh){mode='play';G.phase=ph;if(fresh){G.t=ph==='night'?20:8.5}apply();sk=[];for(const b of BAHN){b.load.forEach(c=>c.length=0);Object.assign(b,{v:0,t:0,ev:null,hold:0})}bi=0;mate.on=false;R=null;orb={y:0,p:.32,z:1};look=0;ff=1;$('ff').textContent='Tempo 1×';
- if(ph==='night'){if(fresh)home();mateHome();cat.visible=true;if(fresh&&G.day===1)G.on=[...G.can];if(G.on.length)apply();say(G.day===1&&fresh?'Fahr mit dem Steuerknüppel zur blauen Piste links vom Lift. Fräse und Schild einschalten und bergauf fahren. Das Schild deckt braune Stellen von selbst zu, solange Schnee davor liegt. Deine zwei Kanonen laufen schon.':(G.ev?'Morgen: '+EV[G.ev][0]+'. ':'')+WET[G.wet].n+'. '+(G.wet===1?'Neuschnee deckt frische Spuren zu, also besser spät präparieren.':G.wet===3?'Zu mild für die Kanonen.':'Orange Stellen auf der Karte brauchen die Fräse.'),false,14)}
+ if(ph==='night'){if(fresh)home();mateHome();cat.visible=true;if(fresh&&G.day===1)G.on=[...G.can];if(G.on.length)apply();say(G.day===1&&fresh?'Fahr zur blauen Piste links vom Lift. Fräse und Schild einschalten und bergauf fahren. Orange heisst: noch präparieren. Rot heisst: zu wenig Schnee, den verteilt das Schild von selbst.':(G.ev?'Morgen: '+EV[G.ev][0]+'. ':'')+WET[G.wet].n+'. '+(G.wet===1?'Neuschnee deckt frische Spuren zu, also besser spät präparieren.':G.wet===3?'Zu mild für die Kanonen.':'Orange Stellen brauchen die Fräse, rote zuerst Schnee.'),false,14)}
  else{home();measure();if(fresh){G.came=0;G.rev=0;G.cost=0;G.q=G.qn=G.wait=G.wn=G.inc=0;G.guests=gaeste();G.rett=0;G.oq=[...Q];G.oc=PISTE.map((_,i)=>tief(i+1))}else G.guests=max(G.guests-G.came,0)+G.came;camMode=0;let extra='';if(fresh&&G.ev==='rennen'){const g=max(...offene().map(i=>Q[i]))>=.88;if(g){G.money+=1500;G.st++;G.rep=min(100,G.rep+3)}else G.rep=max(0,G.rep-4);extra=g?'Das Skirennen war ein Erfolg: 1\'500 CHF und ein Stern! ':'Skirennen abgesagt, keine Piste war gut genug. '}
   if(fresh&&G.risk&&Math.random()<.4){G.zu=1;G.inc++;G.rep=max(0,G.rep-12);G.money-=1500;extra='Eine Lawine ging ab! Niemand wurde verletzt, aber es kostet 1\'500 CHF und Vertrauen. Steile Pisten sind zu. '}
   if(G.ev==='nacht')extra+='Heute Nachtskifahren bis 20 Uhr. ';
@@ -518,7 +523,7 @@ addEventListener('keydown',e=>{keys[e.code]=1;if(e.repeat||paused||G?.phase!=='n
 document.addEventListener('visibilitychange',()=>{if(document.hidden){save();if(mode==='play'&&!paused)menu();if(ac)ac.suspend()}else if(ac)ac.resume()});
 function size(){const quer=innerWidth>innerHeight,sw=quer?max(screen.width,screen.height):min(screen.width,screen.height),de=document.documentElement.classList;
  de.toggle('emb',self!==top);de.toggle('inset',innerWidth<sw-20); // Rand schon von der App abgezogen? Dann nicht doppelt
- ren.setPixelRatio(min(devicePixelRatio||1,pr));ren.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.fov=innerWidth<innerHeight?66:52;cam.updateProjectionMatrix()}let pr=2,spar=false;try{spar=localStorage.getItem('pistenchef.gfx')==='1'}catch{}
+ ren.setPixelRatio(min(devicePixelRatio||1,pr));ren.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.fov=innerWidth<innerHeight?66:52;cam.updateProjectionMatrix()}let markAn=true;try{markAn=localStorage.getItem('pistenchef.mark')!=='0'}catch{}let pr=2,spar=false;try{spar=localStorage.getItem('pistenchef.gfx')==='1'}catch{}
 function grafik(){pr=spar?1.25:2;sun.castShadow=!spar;flakes.geometry.setDrawRange(0,spar?350:900);size()}addEventListener('resize',size);
 if(self===top&&location.protocol==='https:'&&'serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{}); // als App: auch offline spielbar
 
@@ -528,7 +533,7 @@ function view(dt,time){const t=G?((G.t%24)+24)%24:8.3,dl=ss(6.5,8.7,t)*(1-ss(16,
  skyU.a.value.copy(SKY[0][0]).lerp(SKY[1][0],dl).lerp(SKY[2][0],tw*.5).lerp(C(0x9fb0bf).multiplyScalar(.25+dl*.75),grey);skyU.b.value.copy(SKY[0][1]).lerp(SKY[1][1],dl).lerp(SKY[2][1],tw*.75).lerp(C(0xc6d2dc).multiplyScalar(.3+dl*.7),grey);
  scene.fog.color.copy(skyU.b.value);scene.fog.far=grey?900:2600;stars.material.opacity=(1-dl)*(1-grey)*.9;
  {const w=(t-6)/12*PI,e=t>6&&t<18.3?1:0;skyU.s.value.set(-cos(w)*.75,max(.05,sin(w)*.62),.55).normalize();skyU.g.value=e*(1-grey)*(.35+tw)}
- const tagN=G?.phase==='day'?1-dl:0;uF.value=flutAn?(1-dl)*.4:0;hemi.intensity=lerp(.42,.47,dl)+tagN*.22;hemi.color.set(0x86a6dc).lerp(C(0xe6f1ff),dl);hemi.groundColor.set(0x3a4a6a).lerp(C(0xaebccb),dl);sun.intensity=lerp(.22,.66,dl)*(1-grey*.5);sun.color.set(0xa9c2ff).lerp(C(0xfff1d8),dl).lerp(C(0xffa564),tw*.6);
+ const tagN=G?.phase==='day'?1-dl:0;uM.value=lerp(uM.value,markAn&&G?.phase==='night'?1:0,.08);uF.value=flutAn?(1-dl)*.4:0;hemi.intensity=lerp(.42,.47,dl)+tagN*.22;hemi.color.set(0x86a6dc).lerp(C(0xe6f1ff),dl);hemi.groundColor.set(0x3a4a6a).lerp(C(0xaebccb),dl);sun.intensity=lerp(.22,.66,dl)*(1-grey*.5);sun.color.set(0xa9c2ff).lerp(C(0xfff1d8),dl).lerp(C(0xffa564),tw*.6);
  glow.color.set(0x9ec3d6).lerp(C(0xffd27a),1-dl);const nl=1-dl;head.intensity=nl*1.5;back.intensity=nl*.9;
  // Raupe
  const c=cars,s=sin(c.h),k=cos(c.h);if(!c.y)c.y=hAt(c.x,c.z);uz.set(s,c.f,k).normalize();ux.set(k,c.r,-s);uy.crossVectors(uz,ux).normalize();ux.crossVectors(uy,uz);M4.makeBasis(ux,uy,uz);cat.quaternion.setFromRotationMatrix(M4);cat.position.set(c.x,c.y-.03,c.z);
