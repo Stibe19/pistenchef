@@ -31,7 +31,7 @@ h1,h2,b{font-family:"Barlow Condensed",system-ui,sans-serif}
 #joy i{position:absolute;left:27.5%;top:27.5%;width:45%;height:45%;border-radius:50%;background:#fff}
 #nb{position:fixed;right:var(--sar);bottom:calc(20px + var(--sab));display:grid;grid-template-columns:86px 86px;gap:8px}
 #nb button{min-height:62px}
-#nb button small{display:block;font:500 13px/1.2 Barlow,system-ui,sans-serif}
+#nb button small{pointer-events:none;display:block;font:500 13px/1.2 Barlow,system-ui,sans-serif}
 #nb .on{background:var(--o);color:#fff}
 #gauge{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(168px + var(--sab));width:min(300px,calc(100% - 32px));color:#fff;font-size:14px;display:flex;justify-content:space-between;text-shadow:0 1px 3px #000;pointer-events:none}
 #gauge b{font-size:20px}
@@ -250,7 +250,7 @@ function hud(){measure();$('iT').textContent=clock();$('iD').textContent='Tag '+
  for(const c of CAN)if(c.own)pt(c.x,c.z,c.on?'#7fd0ff':'#8fa3b5',2.5);if(G.phase==='night')pt(cars.x,cars.z,'#000',5),pt(cars.x,cars.z,'#e84a10',3.8);
  if(G.phase==='day'){const qn=sk.filter(s=>s.s==='q').length;$('lS').textContent=qn+' warten, '+G.came+' Gäste, Zufriedenheit '+Math.round(G.rep)+' %';speed()}btns()}
 const speed=()=>{$('lV').textContent=(+$('spd').value/10).toFixed(1).replace('.',',')+' m/s'};
-function btns(){const b=(e,t,s,on)=>{e.innerHTML=t+'<small>'+s+'</small>';e.classList.toggle('on',on)};b($('bT'),'Fräse',cars.till?'läuft':'aus',cars.till);b($('bB'),'Schild',cars.blade?'unten':'oben',cars.blade);b($('bW'),'Winde',cars.winch>=0?'gespannt':nearA()>=0?'einhängen':'frei',cars.winch>=0)}
+function btns(){const b=(e,t,s,on)=>{const h=t+'<small>'+s+'</small>';if(e._h!==h)e.innerHTML=e._h=h;e.classList.toggle('on',on)};b($('bT'),'Fräse',cars.till?'läuft':'aus',cars.till);b($('bB'),'Schild',cars.blade?Math.round(cars.load/capa()*100)+' % voll':'oben',cars.blade);b($('bW'),'Winde',cars.winch>=0?'gespannt':nearA()>=0?'einhängen':'frei',cars.winch>=0)}
 const nearA=()=>ANCH.findIndex(a=>hypot(a[0]-cars.x,a[1]-cars.z)<15);
 function card(html,dim=true){$('card').innerHTML=html;$('ov').className=dim?'dim':'';$('ov').hidden=false;paused=true}
 function close(){$('ov').hidden=true;paused=false}
@@ -259,7 +259,7 @@ function ui(){const n=G.phase==='night';$('top').hidden=$('map').hidden=false;$(
 // Menü "Betrieb"
 let tab='schnee';
 function menu(){const t=[['schnee','Beschneiung'],['kauf','Ausbau'],['preis','Betrieb']];let h='<h2>'+chf(G.money)+' CHF</h2><div class="tabs">'+t.map(([k,n])=>`<button data-a="tab:${k}" class="${tab===k?'on':''}">${n}</button>`).join('')+'</div>';
- if(tab==='schnee'){h+=`<p>Kanonen laufen nachts unter −2 °C und kosten 45 CHF pro Stunde. Jetzt: ${temp()} °C. Den Schneehaufen verteilst du mit dem Schild.</p><ul>`+CAN.map((c,i)=>open(c.p)?`<li><span>${PISTE[c.p].name}, ${['Mitte','unten','oben'][i%3]}</span>`+(c.own?`<button data-a="can:${i}" class="${c.on?'on':''}">${c.on?'Läuft':'Einschalten'}</button>`:`<button data-a="buyc:${i}" ${G.money<KANONE_PREIS?'disabled':''}>${chf(KANONE_PREIS)} CHF</button>`)+'</li>':'').join('')+'</ul>'}
+ if(tab==='schnee'){h+=`<p>Kanonen laufen nachts unter −2 °C und kosten 45 CHF pro Stunde. Jetzt: ${temp()} °C. Fahr mit gesenktem Schild durch den Haufen, dann verteilt sich der Schnee beim Weiterfahren.</p><ul>`+CAN.map((c,i)=>open(c.p)?`<li><span>${PISTE[c.p].name}, ${['Mitte','unten','oben'][i%3]}</span>`+(c.own?`<button data-a="can:${i}" class="${c.on?'on':''}">${c.on?'Läuft':'Einschalten'}</button>`:`<button data-a="buyc:${i}" ${G.money<KANONE_PREIS?'disabled':''}>${chf(KANONE_PREIS)} CHF</button>`)+'</li>':'').join('')+'</ul>'}
  if(tab==='kauf')h+='<ul>'+SHOP.map(([k,n,d,p])=>`<li><span>${n}<small>${d}</small></span>`+(G.own[k]?'<b>Gekauft</b>':`<button data-a="buy:${k}" ${G.money<p?'disabled':''}>${chf(p)} CHF</button>`)+'</li>').join('')+'</ul>';
  if(tab==='preis')h+=`<ul><li><span>Tageskarte<small>Hohe Preise schrecken Gäste ab</small></span><span class="tabs"><button data-a="pr:-5" aria-label="billiger">−</button><b>${G.price} CHF</b><button data-a="pr:5" aria-label="teurer">+</button></span></li><li><span>Zufriedenheit</span><b>${Math.round(G.rep)} %</b></li><li><span>Wetter</span><b>${WET[G.wet].n}</b></li><li><span>Ton</span><button data-a="snd:0">${sound?'An':'Aus'}</button></li><li><span>Spielstand<small>Beginnt wieder bei Tag 1</small></span><button data-a="reset:0">Neu beginnen</button></li></ul>`;
  card(h+'<button class="main x" data-a="close:0">Weiter</button>')}
@@ -281,7 +281,7 @@ $('menu').onclick=()=>{sure=0;menu()};
 function home(){Object.assign(cars,{x:GAR[0]-10,z:GAR[1]+16,h:-.3,v:0,fuel:100,till:false,blade:false,load:0,winch:-1})}
 function nextWeather(){const r=Math.random();G.wet=r<.4?0:r<.66?1:r<.86?2:3}
 function begin(ph,fresh){mode='play';G.phase=ph;if(fresh){G.t=ph==='night'?20:8.5}apply();sk=[];chairs.forEach(c=>c.length=0);Object.assign(lift,{v:0,t:0,ev:null,wind:0});$('spd').value=0;orb={y:0,p:.32,z:1};look=0;ff=1;$('ff').textContent='Tempo 1×';
- if(ph==='night'){if(fresh)home();cat.visible=true;say(G.day===1?'Fahr mit dem Steuerknüppel zur blauen Piste links vom Lift. Fräse und Schild einschalten und bergauf fahren.':WET[G.wet].n+'. '+(G.wet===1?'Neuschnee deckt frische Spuren zu, also besser spät präparieren.':G.wet===3?'Zu mild für die Kanonen.':'Orange Stellen auf der Karte brauchen die Fräse.'),false,12)}
+ if(ph==='night'){if(fresh)home();cat.visible=true;say(G.day===1?'Fahr mit dem Steuerknüppel zur blauen Piste links vom Lift. Fräse und Schild einschalten und bergauf fahren. Das Schild deckt braune Stellen von selbst zu, solange Schnee davor liegt.':WET[G.wet].n+'. '+(G.wet===1?'Neuschnee deckt frische Spuren zu, also besser spät präparieren.':G.wet===3?'Zu mild für die Kanonen.':'Orange Stellen auf der Karte brauchen die Fräse.'),false,14)}
  else{home();measure();if(fresh){G.came=0;G.rev=0;G.cost=0;G.q=G.qn=G.wait=G.wn=G.inc=0;const w=[1.1,1,.8,.95][G.wet];G.guests=Math.round((22+G.rep*.55)*clamp(1.9-G.price/50,.15,1.5)*w*(open(1)?1.35:1))}else G.guests=max(G.guests-G.came,0)+G.came;camMode=0;say('Bahn starten: Schieb den Regler auf etwa 3,5 m/s. Schneller bringt mehr Leute hoch, aber auch mehr Stürze.',false,10)}
  ui();close();save()}
 function endNight(){save();measure();const c=Math.round(100-cars.fuel)*4;G.money-=c;const q=qual();card(`<h2>Guten Morgen</h2><p>${q>.75?'Die Pisten sind in Topform.':q>.45?'Ordentlich, aber einige Stellen blieben liegen.':'Viele Stellen sind noch unpräpariert. Das merken die Gäste.'}</p><ul><li>Pistenzustand<b>${Math.round(q*100)} %</b></li><li>Diesel<b>−${chf(c)} CHF</b></li><li>Wetter<b>${WET[G.wet].n}, ${WET[G.wet].t} °C</b></li></ul><button class="main x" data-a="day:0">Pisten öffnen</button>`)}
@@ -289,12 +289,14 @@ function endDay(){const q=G.qn?G.q/G.qn:0,w=G.wn?G.wait/G.wn:0,score=G.came?clam
  card(`<h2>Tag ${G.day} ist geschafft</h2><ul><li>Gäste<b>${G.came}</b></li><li>Einnahmen<b>${chf(G.rev)} CHF</b></li><li>Personal und Strom<b>−${chf(fix)} CHF</b></li><li>Pisten im Schnitt<b>${Math.round(q*100)} %</b></li><li>Wartezeit<b>${Math.round(w)} Min.</b></li><li>Zwischenfälle<b>${G.inc}</b></li><li>Zufriedenheit<b>${Math.round(old)} → ${Math.round(G.rep)} %</b></li></ul><button class="main x" data-a="night:0">Nachtschicht beginnen</button>`)}
 
 // ===== Pistenraupe: Fahren und Schnee bewegen =====
+const DECKE=.27; // so dick deckt das Schild dünne Stellen zu (Meter)
+const capa=()=>G?.own.raupe?60:40; // Schneemenge vor dem Schild in m³
 const joy={x:0,y:0},keys={};
 function area(cx,cz,hw,hl,f){const s=sin(cars.h),c=cos(cars.h),R=hypot(hw,hl)+CS;for(let j=max(0,floor((cz-R)/CS));j<=min(NZ-1,(cz+R)/CS);j++)for(let i=max(0,floor((cx-R-X0)/CS));i<=min(NX-1,(cx+R-X0)/CS);i++){const dx=X0+i*CS-cx,dz=j*CS-cz,lz=dx*s+dz*c,lx=dx*c-dz*s;if(abs(lx)<=hw&&abs(lz)<=hl){f(j*NX+i,X0+i*CS-cars.x,j*CS-cars.z);touch(i,j)}}}
 function drive(dt){const c=cars;let jx=joy.x+(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),jy=joy.y+(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0);jx=clamp(jx,-1,1);jy=clamp(jy,-1,1);
  const s=sin(c.h),k=cos(c.h),h=(a,b)=>hAt(c.x+s*b+k*a,c.z+k*b-s*a),F=(h(0,5)+h(1.7,4)+h(-1.7,4))/3,B=(h(0,-5)+h(1.7,-4)+h(-1.7,-4))/3,Lh=h(2.6,0),Rh=h(-2.6,0),m=h(0,0);
  const sf=(F-B)/8.7,sr=(Lh-Rh)/5.2,e=min(1,dt*7);c.f=lerp(c.f,sf,e);c.r=lerp(c.r,sr,e);const gy=(m*2+Lh+Rh+F+B)/6;c.y=abs(c.y-gy)>4?gy:lerp(c.y,gy,min(1,dt*10));
- let mxv=(G.own.raupe?10:8)*(c.blade?.85:1)*(c.fuel<=0?.15:1),tv=jy*mxv*(jy<0?.6:1);const w=c.winch>=0,gr=sf*Math.sign(tv||1);
+ let mxv=(G.own.raupe?10:8)*(c.blade?.88-.23*c.load/capa():1)*(c.fuel<=0?.15:1),tv=jy*mxv*(jy<0?.6:1);const w=c.winch>=0,gr=sf*Math.sign(tv||1);
  if(!w&&gr>.36)tv*=clamp((.52-gr)/.16,0,1);if(!w&&abs(sf)>.5)tv-=(sf>0?1:-1)*(abs(sf)-.5)*14;
  c.v+=clamp(tv-c.v,-9*dt,7*dt);c.h-=jx*dt*(.95-.03*abs(c.v));
  let nx=c.x+s*c.v*dt,nz=c.z+k*c.v*dt;
@@ -303,11 +305,17 @@ function drive(dt){const c=cars;let jx=joy.x+(keys.KeyD||keys.ArrowRight?1:0)-(k
  c.x=clamp(nx,-114,114);c.z=clamp(nz,6,470);
  c.fuel=max(0,c.fuel-dt*(.05+abs(c.v)*.018+(c.till?.1:0)));
  if(hypot(c.x-GAR[0]+4,c.z-GAR[1]-4)<13&&abs(c.v)<.5&&c.fuel<99&&!joy.y){const a=min(100-c.fuel,dt*20);c.fuel+=a;G.money-=a*4;if(mt<=0)say('Wird aufgetankt …',false,2)}
+ if(c.blade&&c.load<capa()*.03&&c.v>1&&pisteAt(c.x+s*5,c.z+k*5)&&snow[Math.round((c.z+k*5)/CS)*NX+Math.round((c.x+s*5-X0)/CS)]<.1&&mt<=0)say('Das Schild ist leer. Hol Schnee neben der Piste oder bei einer Kanone.',false,5);
  if(c.fuel<15&&c.fuel>0&&mt<=0)say('Diesel wird knapp. Tanken kannst du vor der Garage im Tal.',true,4);
  const W=width()/2,plane=(dx,dz)=>c.y+c.f*(dx*s+dz*k)+c.r*(dx*k-dz*s),mv=abs(c.v)>.3;
  if(mv)area(c.x,c.z,2.4,2.6,q=>{if(!c.till||c.v<0)groom[q]=min(groom[q],lerp(groom[q],.3,min(1,dt*4)));if(!pm[q])snow[q]=max(.5,snow[q]-dt*.25)});
- if(c.blade&&c.v>.3){const cap=G.own.raupe?14:9;area(c.x+s*4.6,c.z+k*4.6,W,1,(q,dx,dz)=>{const ex=base[q]+snow[q]-plane(dx,dz)+.04;if(ex>0&&c.load<cap){const a=min(ex,snow[q]-.02,.28);if(a>0){snow[q]-=a;c.load+=a*2.25;if(pm[q])groom[q]*=.8}}else if(ex<-.05&&c.load>0){const a=min(-ex,c.load/2.25,.3);snow[q]+=a;c.load-=a*2.25;groom[q]*=.7}});c.load=max(0,c.load-dt*.15)}
- if(c.till&&c.v>.3){area(c.x-s*4.4,c.z-k*4.4,W,1.1,(q,dx,dz)=>{if(snow[q]>.07){groom[q]=min(1,groom[q]+dt*7);const d=clamp((plane(dx,dz)-base[q]-snow[q])*min(1,dt*6),-.08,.08);snow[q]=max(.05,snow[q]+d)}});
+ // Schild: nimmt Überschuss mit, füllt dünne Stellen und Mulden im Vorbeifahren, schürft nie bis auf den Boden
+ if(c.blade&&c.v>.3){const cap=capa(),st=min(1,dt*9);let out=0;area(c.x+s*4.6,c.z+k*4.6,W,1,(q,dx,dz)=>{const on=pm[q],soll=on?DECKE:.4,pl=plane(dx,dz)-base[q]-(on?(snow[q]>.45?.06:0):.3),ziel=max(soll,pl),d=ziel-snow[q];
+   if(d<-.01){const a=min(-d*st,(cap-c.load)/2.25);if(a>0){snow[q]-=a;c.load+=a*2.25;if(on)groom[q]=min(groom[q],.5)}}
+   else if(on&&c.load>0){const a=min(max(0,min(d,.6))*st+.04*dt*c.load/cap,c.load/2.25);snow[q]+=a;c.load-=a*2.25;out+=a;if(a>.004)groom[q]=min(groom[q],.4)}});
+  if(out>.05){const a=(Math.random()*2-1)*W,x=c.x+s*5+k*a,z=c.z+k*5-s*a;emit(x,hAt(x,z)+.3,z,s*2,1,k*2,.4)}}
+ if(c.till&&c.v>.3){area(c.x-s*4.4,c.z-k*4.4,W,1.1,(q,dx,dz)=>{if(snow[q]>.07){groom[q]=min(1,groom[q]+dt*7);let d=clamp((plane(dx,dz)-base[q]-snow[q])*min(1,dt*6),-.08,.08);d=d<0?max(d,min(0,DECKE-snow[q])):min(d,c.rest||0);snow[q]+=d;c.rest=(c.rest||0)-d} // glättet nur um, vernichtet keinen Schnee
+  });
   for(let i=0;i<2;i++){const a=(Math.random()*2-1)*W;emit(c.x-s*5.4+k*a,hAt(c.x-s*5.4+k*a,c.z-k*5.4-s*a)+.2,c.z-k*5.4-s*a,Math.random()-.5,.8+Math.random(),Math.random()-.5,.6)}}
  $('gV').textContent=Math.round(abs(c.v)*3.6);$('gS').textContent=Math.round(abs(sf)*100);$('gF').textContent=Math.round(c.fuel);
  if(!w&&gr>.44&&abs(jy)>.3&&mt<=0)say('Zu steil, die Ketten rutschen. Oben an der gelben Säule die Winde einhängen.',false,4)}
@@ -386,7 +394,7 @@ function view(dt,time){const t=G?((G.t%24)+24)%24:8.3,dl=ss(6.5,8.7,t)*(1-ss(16,
  glow.color.set(0x9ec3d6).lerp(C(0xffd27a),1-dl);const nl=1-dl;head.intensity=nl*1.5;back.intensity=nl*.9;
  // Raupe
  const c=cars,s=sin(c.h),k=cos(c.h);if(!c.y)c.y=hAt(c.x,c.z);uz.set(s,c.f,k).normalize();ux.set(k,c.r,-s);uy.crossVectors(uz,ux).normalize();ux.crossVectors(uy,uz);M4.makeBasis(ux,uy,uz);cat.quaternion.setFromRotationMatrix(M4);cat.position.set(c.x,c.y-.03,c.z);
- tt.offset.y-=c.v*dt*.9;c.by=lerp(c.by,c.blade?0:1,min(1,dt*6));c.ty=lerp(c.ty,c.till?0:1,min(1,dt*6));blade.position.y=c.by*.8;till.position.y=c.ty*.75;const l=Math.cbrt(max(0,c.load)/9);heap.visible=l>.2;heap.scale.set(width()*.42*min(1,l),1.1*l,1.1*l);heap.position.set(0,.15,4.6);
+ tt.offset.y-=c.v*dt*.9;c.by=lerp(c.by,c.blade?0:1,min(1,dt*6));c.ty=lerp(c.ty,c.till?0:1,min(1,dt*6));blade.position.y=c.by*.8;till.position.y=c.ty*.75;const l=Math.cbrt(max(0,c.load)/capa());heap.visible=l>.2;heap.scale.set(width()*.42*min(1,l),1.1*l,1.1*l);heap.position.set(0,.15,4.6);
  cable.visible=c.winch>=0;if(cable.visible){const a=ANCH[c.winch],p=cable.geometry.attributes.position,ay=hAt(...a)+1.7,by=c.y+3.6;for(let i=0;i<14;i++){const u=i/13,x=lerp(c.x,a[0],u),z=lerp(c.z,a[1],u);p.setXYZ(i,x,max(hAt(x,z)+.15,lerp(by,ay,u)-sin(u*PI)*2),z)}p.needsUpdate=true}
  // Lift und Leute
  for(let i=0;i<NC;i++){onRope(lift.s+i*GAP,D.position);const sw=(lift.ev?.k==='wind'?.25:.04)*sin(time*1.7+i),down=((lift.s+i*GAP)%LOOP)>UP+ARC*.5&&((lift.s+i*GAP)%LOOP)<UP*1+UP+ARC*1.5;D.rotation.set(0,down?PI:0,sw);D.updateMatrix();chairM.setMatrixAt(i,D.matrix)}chairM.instanceMatrix.needsUpdate=true;for(const w of wheel)w.rotation.y=-lift.s/LX;
@@ -420,7 +428,7 @@ function boot(d){const has=load(d);if(!has)G=null;buildAll();if(!has)home();else
  card(`<h1>Pistenchef</h1><p>Nachts präparierst du mit der Raupe die Pisten, tagsüber fährst du den Sessellift. Mit den Einnahmen baust du dein Skigebiet aus.</p>`+(has?`<button class="main" data-a="cont:0">Weiter mit Tag ${G.day}</button><button data-a="new:0" style="background:#e2eaf1">Neues Spiel</button>`:'<button class="main" data-a="new:0">Erste Nachtschicht starten</button>'),false);
  requestAnimationFrame(loop)}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>G&&mode==='play'?ser():{});
-window.__pc={get G(){return G},cars,lift,get Q(){return Q},get sk(){return sk},joy,drive,nature,dayStep,PISTE,hud,ren,get paused(){return paused}}; // Zugriff für Tests
+window.__pc={snow,groom,pm,base,capa,get G(){return G},cars,lift,get Q(){return Q},get sk(){return sk},joy,drive,nature,dayStep,PISTE,hud,ren,get paused(){return paused}}; // Zugriff für Tests
 if(hot?.ready)hot.ready(boot);else boot(hot?.data);
 }
 </script></body></html>
