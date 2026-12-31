@@ -312,16 +312,16 @@ const mg=$('map').getContext('2d'),mc=document.createElement('canvas');mc.width=
 // Karte zeichnen: klein in der Ecke (k=1) oder gross mit Beschriftung
 function plan(g,W,H,k){const X=x=>(X1-x)/(X1-X0)*W,Z=z=>H-z/480*H,gross=k>2,pt=(x,z,c,q)=>{g.fillStyle=c;g.beginPath();g.arc(X(x),Z(z),q*k,0,7);g.fill()},txt=(t,x,z,c='#fff')=>{g.font='600 '+Math.round(9.5*k)+'px "Barlow Condensed",system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=3*k;g.lineJoin='round';g.strokeStyle='#10263b';const b=g.measureText(t).width/2+3*k,px=clamp(X(x),b,W-b);g.strokeText(t,px,Z(z));g.fillStyle=c;g.fillText(t,px,Z(z))};
  g.imageSmoothingEnabled=true;g.drawImage(mc,0,0,W,H);for(let l=0;l<2;l++)if(offen(l)){g.fillStyle='#fff';g.fillRect(X(LXS[l])-.5*k,Z(ZB),k,Z(ZA)-Z(ZB))}
- for(const c of CAN)if(c.own)pt(c.x,c.z,c.on?'#7fd0ff':'#8fa3b5',gross?3:2.5);
+ for(const c of CAN)if(c.own)pt(c.x,c.z,c.on&&!c.voll?'#7fd0ff':'#8fa3b5',gross?3:2.5);
  if(gross){for(const i of offene()){const q=PISTE[i];txt(q.name,q.c(275)+q.s*4,275)}BAHN.forEach((b,l)=>{if(offen(l))txt(l?'Gondel':'Lift',LXS[l],180)});txt('Garage',GAR[0],12);for(const i of offene())if(i%2)pt(...ANCH[i],'#f2c230',2.6)}
  if(G.phase==='night'){if(mate.on)pt(mate.x,mate.z,'#10263b',4.4),pt(mate.x,mate.z,'#f2c230',3.4);pt(cars.x,cars.z,'#000',5);pt(cars.x,cars.z,'#e84a10',3.8)}
  if(R){if(R.st<2)pt(R.p.x,R.p.z,'#fff',6),pt(R.p.x,R.p.z,'#c4170c',4.2);if(R.on)pt(sl.x,sl.z,'#000',4.6),pt(sl.x,sl.z,'#f2c230',3.4)}}
 function karte(){hud();const st=PISTE.map(()=>({n:0,g:0,d:0,s:0}));for(let k=0;k<N;k++)if(pm[k]){const q=st[pm[k]-1];q.n++;q.s+=snow[k];if(groom[k]>.7)q.g++;if(snow[k]<.12)q.d++}
- const pz=(a,b)=>Math.round(a/b*100),rat=q=>q.d/q.n>.03?'Braucht Schnee: '+pz(q.d,q.n)+' % dünne Stellen':q.g/q.n<.75?(G.phase==='night'?'Noch präparieren':'Schlechter Zustand'):'In gutem Zustand';
+ const pz=(a,b)=>Math.round(a/b*100),rat=q=>q.s/q.n>.65?'Viel Schnee: Die Fräse verdichtet ihn':q.d/q.n>.03?'Braucht Schnee: '+pz(q.d,q.n)+' % dünne Stellen':q.g/q.n<.75?(G.phase==='night'?'Noch präparieren':'Schlechter Zustand'):'In gutem Zustand';
  const an=CAN.filter(c=>c.on).length,ha=CAN.filter(c=>c.own).length,to=G.phase==='night'?mate.on:0;
  card(`<h2>Pistenplan</h2><div class="kg"><div><canvas id="gk" width="512" height="640" role="img" aria-label="Karte des Skigebiets"></canvas><p class="lg"><i style="background:#ebf7ff"></i>präpariert <i style="background:#f0823c"></i>unpräpariert <i style="background:#784e28"></i>zu wenig Schnee</p></div><ul>`+
  offene().map(i=>{const q=st[i],zu=G.phase==='day'&&G.zu&&(i===1||i===3);return`<li><span>${PISTE[i].name}${zu?', geschlossen':to&&G.fp===i?', zweiter Fahrer':''}<small>${pz(q.g,q.n)} % präpariert, ${Math.round(q.s/q.n*100)} cm Schnee</small><small class="ba"><u style="width:${pz(q.g,q.n)}%"></u></small><small>${rat(q)}</small></span><b>${Math.round(Q[i]*100)} %</b></li>`}).join('')+
- `<li><span>Schneekanonen<small>Hellblaue Punkte laufen</small></span><b>${an} von ${ha} an</b></li>`+
+ `<li><span>Schneekanonen<small>Hellblaue Punkte laufen, graue sind aus oder machen Pause</small></span><b>${an} von ${ha} an</b></li>`+
  (G.phase==='night'?`<li><span>Raupe<small>Oranger Punkt${to?', zweiter Fahrer gelb':''}</small></span><b>${Math.round(cars.fuel)} % Diesel</b></li><li><span>Zeit bis zum Morgen</span><b>${max(0,32-G.t).toFixed(1).replace('.',',')} Std.</b></li>`:BAHN.map((b,l)=>offen(l)?`<li><span>${b.name}</span><b>${sk.filter(q=>q.s==='q'&&q.l===l).length} warten</b></li>`:'').join('')+(R?'<li><span>Unfall<small>Roter Punkt auf der Karte</small></span></li>':''))+
  (offen(1)&&G.own.schwarz||G.own.rot?'<li><span><small>Gelbe Punkte oben an den steilen Pisten: Säulen für die Winde</small></span></li>':'')+
  '</ul></div><button class="main x" data-a="close:0">Weiter</button>');$('card').scrollTop=0;plan($('gk').getContext('2d'),512,640,2.6)}
@@ -345,7 +345,7 @@ const li=(a,b)=>`<li><span>${a}</span>${b}</li>`,knopf=(a,t,o='')=>`<button data
 const repk=()=>Math.round((100-G.zst)*(G.own.werkstatt?5:10));
 function menu(){vorschau();const t=[['ziele','Ziele'],['schnee','Schnee'],['kauf','Ausbau'],['preis','Betrieb']];let h='<h2>'+chf(G.money)+' CHF</h2><div class="tabs">'+t.map(([k,n])=>`<button data-a="tab:${k}" class="${tab===k?'on':''}">${n}</button>`).join('')+'</div>';
  if(tab==='ziele'){const g=rang(),n=RANG[RANG.indexOf(g)+1];h+='<ul>'+li(`${g[1]}<small>${n?'Noch '+(n[0]-G.st)+' Sterne bis '+n[1]:'Höchster Rang erreicht'}</small>`,`<b>${G.st} Sterne</b>`)+(G.auf||[]).map(a=>li(`Auftrag: ${AUF[a.k](a)}<small>${a.g} CHF und 1 Stern, Abrechnung am Abend</small>`,'')).join('')+li(`Heute: ${WET[G.wet].n}, ${WET[G.wet].t} °C${G.ev?', '+EV[G.ev][0]:''}${G.ev?'<small>'+EV[G.ev][1]+'</small>':''}`,'')+G.fc.map((f,i)=>li(`${['Morgen','Übermorgen','In drei Tagen'][i]}: ${WET[f.w].n}, ${WET[f.w].t} °C${f.e?', '+EV[f.e][0]:''}`,'')).join('')+li('Hilfe',knopf('hilfe:0','Anleitung'))+'</ul>'}
- if(tab==='schnee'){h+=`<p>Kanonen laufen nachts unter −2 °C und kosten ${KANONE_STUNDE} CHF pro Stunde. Jetzt: ${temp()} °C. Schnee im Schnitt: ${offene().map(p=>PISTE[p].name+' '+tief(p+1)+' cm').join(', ')}.</p><ul>`+CAN.map((c,i)=>open(c.p)?li(`${PISTE[c.p].name}, ${['Mitte','unten','oben'][i%3]}`,c.own?`<button data-a="can:${i}" class="${c.on?'on':''}">${c.on?'Läuft':'Einschalten'}</button>`:knopf('buyc:'+i,chf(KANONE_PREIS)+' CHF',G.money<KANONE_PREIS?'disabled':'')):'').join('')+'</ul>'}
+ if(tab==='schnee'){h+=`<p>Kanonen laufen nachts unter −2 °C und kosten ${KANONE_STUNDE} CHF pro Stunde. Liegt genug Schnee, machen sie von selbst Pause. Jetzt: ${temp()} °C. Schnee im Schnitt: ${offene().map(p=>PISTE[p].name+' '+tief(p+1)+' cm').join(', ')}.</p><ul>`+CAN.map((c,i)=>open(c.p)?li(`${PISTE[c.p].name}, ${['Mitte','unten','oben'][i%3]}`,c.own?`<button data-a="can:${i}" class="${c.on?'on':''}">${c.on?(c.voll?'Pause, genug Schnee':'Läuft'):'Einschalten'}</button>`:knopf('buyc:'+i,chf(KANONE_PREIS)+' CHF',G.money<KANONE_PREIS?'disabled':'')):'').join('')+'</ul>'}
  if(tab==='kauf')h+='<ul>'+SHOP.map(([k,n,d,p,vor,st])=>li(`${n}<small>${d}</small>`,G.own[k]?'<b>Gekauft</b>':vor&&!G.own[vor]?'<small>Zuerst Gondelbahn</small>':st&&G.st<st?`<small>Ab ${st} Sternen</small>`:knopf('buy:'+k,chf(p)+' CHF',G.money<p?'disabled':''))).join('')+'</ul>';
  if(tab==='preis')h+='<ul>'+li(`Pistenraupe<small>Zustand ${Math.round(G.zst)} %. Unter 40 % wird sie langsamer</small>`,G.zst<97?knopf('rep:0',chf(repk())+' CHF',G.money<repk()?'disabled':''):'<b>In Ordnung</b>')+(G.own.fahrer?li('Zweiter Fahrer<small>Präpariert diese Piste</small>',knopf('fp:0',PISTE[G.fp].name)):'')+li('Tageskarte<small>Hohe Preise schrecken Gäste ab</small>',`<span class="tabs"><button data-a="pr:-5" aria-label="billiger">−</button><b>${G.price} CHF</b><button data-a="pr:5" aria-label="teurer">+</button></span>`)+li('Zufriedenheit',`<b>${Math.round(G.rep)} %</b>`)+li('Grafik<small>Sparsam hilft, wenn das Bild ruckelt</small>',knopf('gfx:0',spar?'Sparsam':'Schön'))+li('Ton',knopf('snd:0',sound?'An':'Aus'))+li('Spielstand sichern<small>Als Code kopieren oder einen Code laden</small>',knopf('code:0','Öffnen'))+li('Neues Spiel<small>Beginnt wieder bei Tag 1</small>',knopf('reset:0','Neu beginnen'))+'</ul>';
  card(h+'<button class="main x" data-a="close:0">Weiter</button>')}
@@ -413,7 +413,7 @@ function drive(dt){const c=cars,ich=c!==mate;let jx=!ich?mate.jx:joy.x+(keys.Key
    if(d<-.01){const a=min(-d*st,(cap-c.load)/2.25);if(a>0){snow[q]-=a;c.load+=a*2.25;if(on)groom[q]=min(groom[q],.5)}}
    else if(on&&c.load>0){const a=min(max(0,min(d,.6))*st+.04*dt*c.load/cap,c.load/2.25);snow[q]+=a;c.load-=a*2.25;out+=a;if(a>.004)groom[q]=min(groom[q],.4)}});
   if(out>.05){const a=(Math.random()*2-1)*W,x=c.x+s*5+k*a,z=c.z+k*5-s*a;emit(x,hAt(x,z)+.3,z,s*2,1,k*2,.4)}}
- if(c.till&&c.v>.3){area(c.x-s*4.4,c.z-k*4.4,W,1.1,(q,dx,dz)=>{if(snow[q]>.07){groom[q]=min(1,groom[q]+dt*7);let d=clamp((plane(dx,dz)-base[q]-snow[q])*min(1,dt*6),-.08,.08);d=d<0?max(d,min(0,DECKE-snow[q])):min(d,c.rest||0);snow[q]+=d;c.rest=(c.rest||0)-d} // glättet nur um, vernichtet keinen Schnee
+ if(c.till&&c.v>.3){area(c.x-s*4.4,c.z-k*4.4,W,1.1,(q,dx,dz)=>{if(snow[q]>.07){groom[q]=min(1,groom[q]+dt*7);let d=clamp((plane(dx,dz)-base[q]-snow[q])*min(1,dt*6),-.08,.08);d=d<0?max(d,min(0,DECKE-snow[q])):min(d,c.rest||0);snow[q]+=d;c.rest=(c.rest||0)-d;if(snow[q]>SATT)snow[q]-=(snow[q]-SATT)*min(1,dt*.5)} // glättet nur um, vernichtet keinen Schnee
   });
   for(let i=0;i<2;i++){const a=(Math.random()*2-1)*W;emit(c.x-s*5.4+k*a,hAt(c.x-s*5.4+k*a,c.z-k*5.4-s*a)+.2,c.z-k*5.4-s*a,Math.random()-.5,.8+Math.random(),Math.random()-.5,.6)}}
  if(!ich)return;
@@ -433,8 +433,11 @@ $('bE').onclick=()=>card('<h2>Nacht beenden?</h2><p>Um 08:30 kommen die Gäste. 
 $('card').addEventListener('click',e=>{if(e.target.id==='yes0'){G.on=[];apply()}if(/^yes/.test(e.target.id)){const rest=32-G.t;while(G.t<32)nature(.25);if(mate.on)for(let k=0;k<N;k++)if(pm[k]===G.fp+1&&snow[k]>.07)groom[k]=lerp(groom[k],max(groom[k],.92),min(1,rest/4));endNight()}});
 
 // Wetter und Kanonen, dh in Spielstunden
-function nature(dh){G.t+=dh;const w=WET[G.wet];if(G.phase==='night'){
- for(const c of CAN)if(c.on&&temp()<-2){G.money-=KANONE_STUNDE*dh;const i0=Math.round((c.tx-X0)/CS),j0=Math.round(c.z/CS);for(let j=-26;j<=26;j++)for(let i=-7;i<=7;i++){const q=(j0+j)*NX+i0+i,a=KANONE_SCHNEE*dh*Math.exp(-i*i/40-j*j/220)*clamp((1-snow[q])/.5,0,1);snow[q]+=a;groom[q]*=1-min(.9,a*1.2);touch(i0+i,j0+j)}}
+const SATT=.45; // ab dieser Schneehöhe (Meter) setzt sich Schnee, darunter bleibt alles liegen
+function setzen(dh){const f=1-Math.exp(-.045*dh),g=1-Math.exp(-.35*dh);for(let q=0;q<N;q++){const h=snow[q],o=pm[q]?.9:1.5;if(h>o)snow[q]-=(h-o)*g;if(pm[q]&&h>SATT)snow[q]-=(min(h,o)-SATT)*f}for(let c=0;c<CW*10;c++)dirty.add(c)}
+let setzT=0;
+function nature(dh){G.t+=dh;const w=WET[G.wet];setzT+=dh;if(setzT>.5){setzen(setzT);setzT=0}if(G.phase==='night'){
+ for(const c of CAN)if(c.on&&temp()<-2){const i0=Math.round((c.tx-X0)/CS),j0=Math.round(c.z/CS);let h=0,hn=0;for(let j=-15;j<=15;j+=3)for(let i=-4;i<=4;i+=2){h+=snow[(j0+j)*NX+i0+i];hn++}h/=hn;c.voll=h>(c.voll?.55:.68);if(c.voll)continue;G.money-=KANONE_STUNDE*dh;for(let j=-26;j<=26;j++)for(let i=-7;i<=7;i++){const q=(j0+j)*NX+i0+i,a=KANONE_SCHNEE*dh*Math.exp(-i*i/40-j*j/220)*clamp((.9-snow[q])/.35,0,1);snow[q]+=a;groom[q]*=1-min(.9,a*1.2);touch(i0+i,j0+j)}}
  if(w.s){for(let q=0;q<N;q++)if(pm[q]){snow[q]+=.012*dh;groom[q]*=1-.045*dh}for(let c=0;c<CW*10;c++)dirty.add(c)}}
  else if(w.m){for(let q=0;q<N;q++)if(pm[q]){snow[q]=max(0,snow[q]-.012*dh);groom[q]*=1-.02*dh}}}
 
@@ -543,7 +546,7 @@ function view(dt,time){const t=G?((G.t%24)+24)%24:8.3,dl=ss(6.5,8.7,t)*(1-ss(16,
  kreuz.visible=!!R&&R.st<2;if(kreuz.visible){const a=1+clamp(hypot(cam.position.x-R.p.x,cam.position.z-R.p.z)/60,0,3);kreuz.scale.setScalar(a);kreuz.position.set(R.p.x,hAt(R.p.x,R.p.z)+3+4*a+sin(time*3)*.4,R.p.z);kreuz.rotation.y=time*1.5}
  ring.visible=pfeil.visible=!!R?.on;if(ring.visible){const q=ziel();legRing(q[0],q[1],R.st<2?ZONE:24);ring.material.color.set(R.st<2?0xe5231a:0x1fa34a);pfeil.scale.setScalar(.48);pfeil.position.set(sl.x,sl.y+3.3+sin(time*4)*.12,sl.z);{const w=Math.atan2(q[0]-sl.x,q[1]-sl.z);D.rotation.set(0,w,0);D.position.copy(cam.position).sub(pfeil.position).setY(0).normalize();pfeil.quaternion.setFromAxisAngle(V.set(D.position.z,0,-D.position.x),.65).multiply(D.quaternion);D.rotation.set(0,0,0)}pfeil.visible=hypot(q[0]-sl.x,q[1]-sl.z)>13}
  // Partikel
- if(G&&!paused&&G.phase==='night'&&temp()<-2)for(const q of CAN)if(q.on){const w=sin(time*.35+q.z)*.85,d=Math.sign(q.tx-q.x);q.g.rotation.y=q.ry-w*d;for(let i=0;i<3;i++){const v=7+Math.random()*7;emit(q.x+d*1.2*cos(w),hAt(q.x,q.z)+2.4,q.z+1.2*sin(w),d*v*cos(w),3.4+Math.random()*2.8,v*sin(w)+(Math.random()-.5)*2,1.6)}}
+ if(G&&!paused&&G.phase==='night'&&temp()<-2)for(const q of CAN)if(q.on&&!q.voll){const w=sin(time*.35+q.z)*.85,d=Math.sign(q.tx-q.x);q.g.rotation.y=q.ry-w*d;for(let i=0;i<3;i++){const v=7+Math.random()*7;emit(q.x+d*1.2*cos(w),hAt(q.x,q.z)+2.4,q.z+1.2*sin(w),d*v*cos(w),3.4+Math.random()*2.8,v*sin(w)+(Math.random()-.5)*2,1.6)}}
  if(!paused)for(let i=0;i<NP;i++){const p=pv[i];if(p.t<=0){pp[i*3+1]=-999;continue}p.t-=dt;p.y-=4.5*dt;pp[i*3]+=p.x*dt;pp[i*3+1]+=p.y*dt;pp[i*3+2]+=p.z*dt}pg.attributes.position.needsUpdate=true;
  flakes.visible=!!grey;if(grey){const f=flakes.geometry.attributes.position;for(let i=0;i<900;i++){let y=f.getY(i)-dt*4;if(y<0)y+=40;f.setY(i,y)}f.needsUpdate=true;flakes.position.set(cam.position.x,cam.position.y-20,cam.position.z)}
  // Kamera
@@ -572,7 +575,7 @@ function boot(d){const has=load(d);if(!has)G=null;buildAll();if(!has)home();else
  card(`<h1>Pistenchef</h1><p>Nachts präparierst du mit der Raupe die Pisten, tagsüber fährst du den Sessellift. Mit den Einnahmen baust du dein Skigebiet aus.</p>`+(has?`<button class="main" data-a="cont:0">Weiter mit Tag ${G.day}</button><button data-a="new:0" style="background:#e2eaf1">Neues Spiel</button>`:'<button class="main" data-a="new:0">Erste Nachtschicht starten</button>'),false);
  requestAnimationFrame(loop)}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>G&&mode==='play'?ser():{});
-window.__pc={karte,sl,get R(){return R},rettung,rettStart,codeAus,codeEin,tief,vorschau,auftraege,baseH,snow,groom,pm,base,capa,get G(){return G},cars,mate,mateStep,BAHN,lift:BAHN[0],obst,get Q(){return Q},get sk(){return sk},joy,drive,nature,dayStep,PISTE,hud,ren,get paused(){return paused}}; // Zugriff für Tests
+window.__pc={CAN,karte,sl,get R(){return R},rettung,rettStart,codeAus,codeEin,tief,vorschau,auftraege,baseH,snow,groom,pm,base,capa,get G(){return G},cars,mate,mateStep,BAHN,lift:BAHN[0],obst,get Q(){return Q},get sk(){return sk},joy,drive,nature,dayStep,PISTE,hud,ren,get paused(){return paused}}; // Zugriff für Tests
 if(hot?.ready)hot.ready(boot);else boot(hot?.data);
 }
 </script></body></html>
