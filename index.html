@@ -76,7 +76,7 @@ h1{font-size:46px;line-height:1;margin:0}h2{font-size:28px;line-height:1.05;marg
 <canvas id="c"></canvas>
 <div id="top" hidden><div id="info"><div><b id="iT"></b><span id="iD"></span></div><div><b id="iM"></b>CHF</div><div><b id="iQ"></b>Pisten</div></div><button id="menu">Betrieb</button></div>
 <div id="msg" role="status" hidden></div><canvas id="map" width="256" height="320" role="button" tabindex="0" aria-label="Pistenplan öffnen" hidden></canvas>
-<div id="night" hidden><div id="gauge"><span><b id="gV">0</b> km/h</span><span>Steigung <b id="gS">0</b> %</span><span>Diesel <b id="gF">100</b> %</span></div>
+<div id="night" hidden><div id="gauge"><span><b id="gV">0</b> km/h</span><span>Steigung <b id="gS">0</b> %</span><span>Diesel <b id="gF">100</b> %</span><span hidden><b id="gZ"></b></span></div>
 <div id="joy" aria-label="Lenkung"><i></i></div>
 <div id="nb"><button id="bT"></button><button id="bB"></button><button id="bH"></button><button id="bW"></button><button id="bV"></button><button id="bE">Nacht<small>beenden</small></button></div></div>
 <div id="db" hidden><div class="tabs" id="bl" hidden><button id="bl0">Sessellift</button><button id="bl1">Gondelbahn</button></div><label for="spd"><span id="lS"></span><b id="lV"></b></label><input id="spd" type="range" min="0" max="50" value="0">
@@ -198,7 +198,10 @@ const glow=new T.MeshBasicMaterial({color:0x9ec3d6}),D=new T.Object3D();
 const obst=[];
 {const list=[];for(let i=0;i<9000&&list.length<1750;i++){const x=-230+hash(i,3)*600,z=hash(i,4)*560-60;if(LXS.some(l=>abs(x-l)<11)||z>455&&x>-60&&x<225||z<62&&x>-72&&x<240)continue;if(z>40&&z<440&&PISTE.some(p=>abs(x-p.c(z))<HW+4))continue;if(noise(x/30,z/30+3)<.33)continue;if(list.some(t=>abs(t[0]-x)<3&&abs(t[1]-z)<3))continue;list.push([x,z,.75+hash(i,5)*.75])}
  const ge=merge([[cyl(.25,.35,1.6,5),0x5b4030,0,.6],[cone(2.3,2.6,8),0x1c4435,0,2.3],[cone(1.95,2.5,8),0x26543f,.06,3.7,0,0,.4],[cone(1.55,2.3,8),0x2e6149,0,5,0,0,.8],[cone(1.1,2.2,8),0x38705a,-.05,6.3,0,0,.2],[cone(1.62,.75,8),0xe6eef8,.06,4.25,0,0,.4],[cone(1.25,.75,8),0xf0f5fc,0,5.55,0,0,.8],[cone(.72,1.4,8),0xffffff,-.05,6.8,0,0,.2]]);
- const m=new T.InstancedMesh(ge,lam.clone(),list.length),tc=new T.Color();m.castShadow=true;list.forEach((_,i)=>{const v=.82+hash(i,21)*.36;m.setColorAt(i,tc.setRGB(v*(.94+hash(i,22)*.12),v,v*(.92+hash(i,23)*.14)))});m.frustumCulled=false;list.forEach(([x,z,s],i)=>{D.position.set(x,hAt(x,z)-.3,z);D.rotation.set(0,i,0);D.scale.set(s*(.88+hash(i,24)*.26),s,s*(.88+hash(i,25)*.26));D.updateMatrix();m.setMatrixAt(i,D.matrix);if(x>X0&&x<X1&&z>0&&z<480)obst.push([x,z,1.1])});scene.add(m)}
+ const mat=lam.clone(),tc=new T.Color(),kach={};list.forEach((t,i)=>{(kach[floor(t[0]/80)+'_'+floor(t[1]/80)]??=[]).push(i)});
+ for(const k in kach){const ids=kach[k],g=new T.BufferGeometry();for(const a in ge.attributes)g.setAttribute(a,ge.attributes[a]);const bx=new T.Box3(),m=new T.InstancedMesh(g,mat,ids.length);m.castShadow=true;m.frustumCulled=true;
+  ids.forEach((i,n)=>{const[x,z,s]=list[i],v=.82+hash(i,21)*.36,y=hAt(x,z)-.3;m.setColorAt(n,tc.setRGB(v*(.94+hash(i,22)*.12),v,v*(.92+hash(i,23)*.14)));D.position.set(x,y,z);D.rotation.set(0,i,0);D.scale.set(s*(.88+hash(i,24)*.26),s,s*(.88+hash(i,25)*.26));D.updateMatrix();m.setMatrixAt(n,D.matrix);bx.expandByPoint(new T.Vector3(x,y,z));bx.expandByPoint(new T.Vector3(x,y+12,z));if(x>X0&&x<X1&&z>0&&z<480)obst.push([x,z,1.1])});
+  g.boundingSphere=bx.getBoundingSphere(new T.Sphere());g.boundingSphere.radius+=4;scene.add(m)}}
 D.scale.setScalar(1);D.rotation.set(0,0,0);
 
 // Pistenmarkierung
@@ -255,6 +258,9 @@ obst.push([84,461,9,()=>G?.own.resto],[104,24,5,()=>G?.own.schule],[62,20,7,()=>
 const sled=new T.Group();sled.visible=false;scene.add(sled);add([[box(.75,.45,2),0xc4170c,0,.65,-.1],[box(.7,.5,.9),0xf4f6f8,0,.85,.75,-.35],[box(.6,.22,1.1),0x232b33,0,1,-.55],[box(.55,.3,2.1),0x1d242b,0,.3,-.4],[box(.12,.08,1.3),0x39444f,-.5,.12,1],[box(.12,.08,1.3),0x39444f,.5,.12,1],[box(.95,.07,.07),0x39444f,0,1.35,.45],[box(.6,.4,.06),0x9ec3d6,0,1.4,.75,-.5],[box(.5,.65,.35),0xc4170c,0,1.5,-.4],[new T.SphereGeometry(.22,8,6),0xf4f6f8,0,2.05,-.38],[box(.12,.5,.12),0xc4170c,-.35,1.45,-.1,-.8],[box(.12,.5,.12),0xc4170c,.35,1.45,-.1,-.8],[box(.3,.08,.02),0xffffff,0,1.55,-.59],[box(.08,.3,.02),0xffffff,0,1.55,-.59]],sled);
 const trage=add([[box(.9,.2,2.4),0xf2c230,0,.3,-2.9],[box(.1,.08,1),0x39444f,0,.45,-1.6],[box(.7,.3,1.8),0x1c6fd1,0,.5,-3],[new T.SphereGeometry(.2,8,6),0xffe0c4,0,.6,-3.95]],sled);
 const kreuz=add([[box(.6,2,.6),0xc4170c],[box(2,.6,.6),0xc4170c],[cone(.7,1.4,8),0xffffff,0,-2.1,0,PI]]);kreuz.visible=false;
+const ring=(()=>{const n=72,g=new T.BufferGeometry(),ix=[];g.setAttribute('position',new T.BufferAttribute(new Float32Array(n*6),3));for(let i=0;i<n;i++){const a=i*2,b=(i+1)%n*2;ix.push(a,b,a+1,a+1,b,b+1)}g.setIndex(ix);const m=new T.Mesh(g,new T.MeshBasicMaterial({color:0xe5231a,transparent:true,opacity:.85,side:T.DoubleSide}));m.frustumCulled=false;m.visible=false;scene.add(m);return m})();
+const pfeil=(()=>{const m=new T.Mesh(merge([[cyl(1.45,1.45,.18,3),0x10263b,0,-.1,1],[box(.95,.18,2.3),0x10263b,0,-.1,-.75],[cyl(1.15,1.15,.2,3),0xffc21a,0,.05,1],[box(.6,.2,2),0xffc21a,0,.05,-.7]]),new T.MeshBasicMaterial({vertexColors:true}));m.visible=false;scene.add(m);return m})();
+function legRing(x,z,q){const p=ring.geometry.attributes.position;for(let i=0;i<72;i++){const a=i/72*2*PI;for(let e=0;e<2;e++){const w=q-e*.7,u=x+cos(a)*w,v=z+sin(a)*w;p.setXYZ(i*2+e,u,hAt(u,v)+.18,v)}}p.needsUpdate=true}
 const ANCHM=[],ANCH=PISTE.map((p,i)=>{const z=417,x=p.c(z)+p.s*4;const m=add([[cyl(.3,.4,2.2,8),0xf2c230,0,.9],[cyl(.45,.45,.3,8),K,0,1.7]]);m.position.set(x,hAt(x,z),z);ANCHM.push(m);return[x,z]});
 const cable=new T.Line(new T.BufferGeometry().setFromPoints(Array.from({length:14},()=>new T.Vector3())),new T.LineBasicMaterial({color:0x10151a}));cable.frustumCulled=false;scene.add(cable);
 
@@ -330,7 +336,7 @@ function btns(){const b=(e,t,s,on)=>{const h=t+'<small>'+s+'</small>';if(e._h!==
 const nearA=()=>ANCH.findIndex((a,i)=>open(i)&&hypot(a[0]-cars.x,a[1]-cars.z)<15);
 function card(html,dim=true){$('card').innerHTML=html;$('ov').className=dim?'dim':'';$('ov').hidden=false;paused=true}
 function close(){$('ov').hidden=true;paused=false}
-function ui(){const n=G.phase==='night',q=!!R?.on;$('top').hidden=$('map').hidden=false;$('night').hidden=!n&&!q;$('nb').hidden=q;$('gF').parentElement.hidden=q;$('db').hidden=n||q;$('rt').hidden=!R||q;hud()}
+function ui(){const n=G.phase==='night',q=!!R?.on;$('top').hidden=$('map').hidden=false;$('night').hidden=!n&&!q;$('nb').hidden=q;$('gF').parentElement.hidden=q;$('gZ').parentElement.hidden=!q;$('db').hidden=n||q;$('rt').hidden=!R||q;hud()}
 
 // Menü "Betrieb"
 let tab='ziele';
@@ -344,7 +350,7 @@ function menu(){vorschau();const t=[['ziele','Ziele'],['schnee','Schnee'],['kauf
  if(tab==='preis')h+='<ul>'+li(`Pistenraupe<small>Zustand ${Math.round(G.zst)} %. Unter 40 % wird sie langsamer</small>`,G.zst<97?knopf('rep:0',chf(repk())+' CHF',G.money<repk()?'disabled':''):'<b>In Ordnung</b>')+(G.own.fahrer?li('Zweiter Fahrer<small>Präpariert diese Piste</small>',knopf('fp:0',PISTE[G.fp].name)):'')+li('Tageskarte<small>Hohe Preise schrecken Gäste ab</small>',`<span class="tabs"><button data-a="pr:-5" aria-label="billiger">−</button><b>${G.price} CHF</b><button data-a="pr:5" aria-label="teurer">+</button></span>`)+li('Zufriedenheit',`<b>${Math.round(G.rep)} %</b>`)+li('Grafik<small>Sparsam hilft, wenn das Bild ruckelt</small>',knopf('gfx:0',spar?'Sparsam':'Schön'))+li('Ton',knopf('snd:0',sound?'An':'Aus'))+li('Spielstand sichern<small>Als Code kopieren oder einen Code laden</small>',knopf('code:0','Öffnen'))+li('Neues Spiel<small>Beginnt wieder bei Tag 1</small>',knopf('reset:0','Neu beginnen'))+'</ul>';
  card(h+'<button class="main x" data-a="close:0">Weiter</button>')}
 function codeKarte(m=''){card(`<h2>Spielstand sichern</h2><p>Kopiere den Code und speichere ihn, zum Beispiel in den Notizen. Zum Laden löschst du das Feld und fügst deinen Code ein. Die genaue Schneelage wird vereinfacht übernommen.</p><textarea id="cod" rows="3" spellcheck="false" autocapitalize="off" aria-label="Sicherungscode"></textarea><p id="cm" role="status"></p>${knopf('kopie:0','Code kopieren')}${knopf('laden:0','Code aus dem Feld laden')}<button class="main x" data-a="menu:0">Zurück</button>`);$('cod').value=codeAus();$('cm').textContent=m}
-function hilfe(){card('<h2>Anleitung</h2><ul>'+[['Raupe fahren','Mit dem Knüppel links lenken und Gas geben. Mit dem Finger über das Bild wischen, um dich umzusehen.'],['Fräse','Glättet die Piste. Orange auf der Karte wird weiss.'],['Schild','Schiebt Schnee mit und deckt braune Stellen beim Fahren zu. Schnee holst du neben der Piste oder bei einer Kanone.'],['Höhe','Tief schürft mehr Schnee ab, hoch legt eine dickere Schicht.'],['Winde','Oben an der gelben Säule einhängen, dann hält die Raupe auf steilen Pisten.'],['Karte','Oben rechts antippen. Der Pistenplan zeigt für jede Piste, wie viel präpariert ist und wie viel Schnee liegt.'],['Bahnen','Regler auf 3,5 m/s. Bei Sturz oder blockierter Türe sofort Nothalt, bei Sturm unter 2,5 m/s.'],['Rettung','Verletzt sich ein Gast, fährst du mit dem Schneemobil zum roten Kreuz, hältst an und bringst ihn zu einer Talstation.']].map(([a,b])=>li(`${a}<small>${b}</small>`,'')).join('')+'</ul><button class="main x" data-a="menu:0">Zurück</button>')}
+function hilfe(){card('<h2>Anleitung</h2><ul>'+[['Raupe fahren','Mit dem Knüppel links lenken und Gas geben. Mit dem Finger über das Bild wischen, um dich umzusehen.'],['Fräse','Glättet die Piste. Orange auf der Karte wird weiss.'],['Schild','Schiebt Schnee mit und deckt braune Stellen beim Fahren zu. Schnee holst du neben der Piste oder bei einer Kanone.'],['Höhe','Tief schürft mehr Schnee ab, hoch legt eine dickere Schicht.'],['Winde','Oben an der gelben Säule einhängen, dann hält die Raupe auf steilen Pisten.'],['Karte','Oben rechts antippen. Der Pistenplan zeigt für jede Piste, wie viel präpariert ist und wie viel Schnee liegt.'],['Bahnen','Regler auf 3,5 m/s. Bei Sturz oder blockierter Türe sofort Nothalt, bei Sturm unter 2,5 m/s.'],['Rettung','Verletzt sich ein Gast, folgst du mit dem Schneemobil dem Pfeil zum roten Kreuz. Im Kreis hält es von selbst an und lädt auf. Danach dem Pfeil ins Tal folgen.']].map(([a,b])=>li(`${a}<small>${b}</small>`,'')).join('')+'</ul><button class="main x" data-a="menu:0">Zurück</button>')}
 let sure=0;
 $('card').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const[a,v]=b.dataset.a.split(':');
  if(a==='hilfe')return hilfe();if(a==='code'){measure();return codeKarte()}if(a==='menu')return menu();
@@ -451,21 +457,24 @@ function dayStep(dt){const dh=dt*8/DAY_S,E=G.ev==='nacht'?4:0;nature(dh);rettung
   return true});
  if(!R&&G.t>=15.9+E&&!sk.some(p=>p.s==='lift'||p.s==='ski')||G.t>=17.5+E+(R?.on?1:0))endDay()}
 // ===== Pistenrettung mit dem Schneemobil =====
+const ZONE=11; // Meter: in diesem Kreis wird aufgeladen
 let R=null;const sl={x:0,z:0,h:0,v:0,y:0,f:0,r:0};
 function rettung(dt,E){
  if(!R){if(G.day>1&&G.t>9.6&&G.t<14.6+E&&Math.random()<dt*(G.own.schule?.006:.012)){const c=sk.filter(p=>p.s==='ski'&&p.z>95&&p.z<380);if(c.length){const p=c[floor(Math.random()*c.length)];p.s='verletzt';R={p,t:0,on:false,st:0,c:0};say('Unfall auf der Piste '+PISTE[p.p].name+'! Tippe auf Rettung.',true,9);alarm();ui()}}return}
  R.t+=dt;const p=R.p;
  if(R.t>(R.on?150:70)&&R.st<2){G.inc++;G.money-=600;G.rep=max(0,G.rep-3);sk=sk.filter(q=>q!==p);say('Der Helikopter musste kommen: 600 CHF.',true,7);R=null;ui();return}
  if(!R.on)return;fahrSl(dt);
- if(R.st<2){const d=hypot(p.x-sl.x,p.z-sl.z);if(d<7&&abs(sl.v)<1.2){R.c+=dt;if(R.c>1.6){R.st=2;sk=sk.filter(q=>q!==p);beep(700,.2);say('Gast ist auf der Trage. Bring ihn vorsichtig zu einer Talstation.',false,8)}}else R.c=0}
- else if(LXS.some((x,l)=>offen(l)&&hypot(x-sl.x,42-sl.z)<20)){const b=R.t<60?350:250;G.money+=b;G.rep=min(100,G.rep+2);G.rett++;beep(880,.25);say('Rettung geschafft! '+b+' CHF und mehr Vertrauen.',false,7);R=null;ui()}}
+ if(R.st<2){R.d=hypot(p.x-sl.x,p.z-sl.z);if(R.d<ZONE&&abs(sl.v)<5){R.c+=dt;say('Gast wird aufgeladen … '+Math.min(100,Math.round(R.c/1.2*100))+' %',false,1);if(R.c>1.2){R.st=2;sk=sk.filter(q=>q!==p);beep(700,.2);say('Gast ist auf der Trage. Folge dem Pfeil ins Tal bis zum grünen Kreis.',false,8)}}else R.c=max(0,R.c-dt*.3)}
+ else if(LXS.some((x,l)=>offen(l)&&hypot(x-sl.x,42-sl.z)<24)){const b=R.t<60?350:250;G.money+=b;G.rep=min(100,G.rep+2);G.rett++;beep(880,.25);say('Rettung geschafft! '+b+' CHF und mehr Vertrauen.',false,7);R=null;ui()}}
 function fahrSl(dt){const jx=clamp(joy.x+(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),-1,1),jy=clamp(joy.y+(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),-1,1),m=sl,s=sin(m.h),k=cos(m.h);
  const F=hAt(m.x+s*1.6,m.z+k*1.6),B=hAt(m.x-s*1.6,m.z-k*1.6),e=min(1,dt*9);m.f=lerp(m.f,(F-B)/3.2,e);m.r=lerp(m.r,(hAt(m.x+k*.8,m.z-s*.8)-hAt(m.x-k*.8,m.z+s*.8))/1.6,e);const g=(F+B)/2;m.y=abs(m.y-g)>4?g:lerp(m.y,g,min(1,dt*14));
- const tv=jy>0?jy*(R.st===2?17:23)*(1-clamp(m.f,0,.7)*.5):jy*6;m.v+=clamp(tv-m.v,-16*dt,9*dt);m.h-=jx*dt*(1.9-.035*abs(m.v))*clamp(abs(m.v)/3,.25,1);
+ let tv=jy>0?jy*(R.st===2?17:23)*(1-clamp(m.f,0,.7)*.5):jy*6;if(R.st<2){const d=hypot(R.p.x-m.x,R.p.z-m.z);if(d<ZONE)tv=0;else if(d<28)tv=clamp(tv,-6,4+(d-ZONE)*.8)} // bremst beim Gast von selbst
+ m.v+=clamp(tv-m.v,-22*dt,9*dt);m.h-=jx*dt*(1.9-.035*abs(m.v))*clamp(abs(m.v)/3,.25,1);
  let nx=m.x+s*m.v*dt,nz=m.z+k*m.v*dt;for(const o of obst){if(abs(nx-o[0])>10||o[3]&&!o[3]())continue;const dx=nx-o[0],dz=nz-o[1],d=hypot(dx,dz),q=o[2]+.8;if(d<q&&d>.01){nx=o[0]+dx/d*q;nz=o[1]+dz/d*q;m.v*=.8}}
  m.x=clamp(nx,X0+4,X1-4);m.z=clamp(nz,6,470);if(abs(m.v)>4&&Math.random()<dt*40)emit(m.x-s*1.5,m.y+.3,m.z-k*1.5,-s*2+Math.random()-.5,1.5,-k*2+Math.random()-.5,.6);
- $('gV').textContent=Math.round(abs(m.v)*3.6);$('gS').textContent=Math.round(abs(m.f)*100)}
-function rettStart(){if(!R||R.on)return;R.on=true;R.t=0;ff=1;$('ff').textContent='Tempo 1×';const l=PISTE[R.p.p].l;Object.assign(sl,{x:LXS[l]+(R.p.x>LXS[l]?16:-16),z:48,h:0,v:0,y:0,f:0,r:0});joy.x=joy.y=0;look=0;say('Fahr zum roten Kreuz und halte daneben an.',false,8);ui()}
+ $('gV').textContent=Math.round(abs(m.v)*3.6);$('gS').textContent=Math.round(abs(m.f)*100);const q=ziel();$('gZ').textContent=(R.st<2?'Gast ':'Talstation ')+Math.round(hypot(q[0]-m.x,q[1]-m.z))+' m'}
+const ziel=()=>R.st<2?[R.p.x,R.p.z]:LXS.filter((_,l)=>offen(l)).map(x=>[x,42]).sort((a,b)=>hypot(a[0]-sl.x,a[1]-sl.z)-hypot(b[0]-sl.x,b[1]-sl.z))[0];
+function rettStart(){if(!R||R.on)return;R.on=true;R.t=0;ff=1;$('ff').textContent='Tempo 1×';const l=PISTE[R.p.p].l;Object.assign(sl,{x:LXS[l]+(R.p.x>LXS[l]?16:-16),z:48,h:0,v:0,y:0,f:0,r:0});joy.x=joy.y=0;look=0;say('Folge dem Pfeil zum roten Kreuz. Im Kreis hält das Schneemobil von selbst an.',false,8);ui()}
 
 function bahnStep(b,l,dt){const e=b.ev;let tgt=b.t;
  if(b.hold>0){b.hold-=dt;tgt=0}
@@ -531,7 +540,8 @@ function view(dt,time){const t=G?((G.t%24)+24)%24:8.3,dl=ss(6.5,8.7,t)*(1-ss(16,
  if(BAHN[0].ev?.p){D.position.set(4.6,hAt(4.6,45)+.3,45);D.rotation.set(1.4,.6,.3);put()}D.rotation.set(0,0,0,'XYZ');skM.count=n;skM.instanceMatrix.needsUpdate=true;
  // Schneemobil und Rettungszeichen
  sled.visible=!!R?.on;if(sled.visible){const a=sin(sl.h),b=cos(sl.h);uz.set(a,sl.f,b).normalize();ux.set(b,sl.r,-a);uy.crossVectors(uz,ux).normalize();ux.crossVectors(uy,uz);M4.makeBasis(ux,uy,uz);sled.quaternion.setFromRotationMatrix(M4);sled.position.set(sl.x,sl.y,sl.z);trage.visible=R.st===2}
- kreuz.visible=!!R&&R.st<2;if(kreuz.visible){const a=1+clamp(hypot(cam.position.x-R.p.x,cam.position.z-R.p.z)/60,0,3);kreuz.scale.setScalar(a);kreuz.position.set(R.p.x,hAt(R.p.x,R.p.z)+4*a+sin(time*3)*.4,R.p.z);kreuz.rotation.y=time*1.5}
+ kreuz.visible=!!R&&R.st<2;if(kreuz.visible){const a=1+clamp(hypot(cam.position.x-R.p.x,cam.position.z-R.p.z)/60,0,3);kreuz.scale.setScalar(a);kreuz.position.set(R.p.x,hAt(R.p.x,R.p.z)+3+4*a+sin(time*3)*.4,R.p.z);kreuz.rotation.y=time*1.5}
+ ring.visible=pfeil.visible=!!R?.on;if(ring.visible){const q=ziel();legRing(q[0],q[1],R.st<2?ZONE:24);ring.material.color.set(R.st<2?0xe5231a:0x1fa34a);pfeil.scale.setScalar(.48);pfeil.position.set(sl.x,sl.y+3.3+sin(time*4)*.12,sl.z);{const w=Math.atan2(q[0]-sl.x,q[1]-sl.z);D.rotation.set(0,w,0);D.position.copy(cam.position).sub(pfeil.position).setY(0).normalize();pfeil.quaternion.setFromAxisAngle(V.set(D.position.z,0,-D.position.x),.65).multiply(D.quaternion);D.rotation.set(0,0,0)}pfeil.visible=hypot(q[0]-sl.x,q[1]-sl.z)>13}
  // Partikel
  if(G&&!paused&&G.phase==='night'&&temp()<-2)for(const q of CAN)if(q.on){const w=sin(time*.35+q.z)*.85,d=Math.sign(q.tx-q.x);q.g.rotation.y=q.ry-w*d;for(let i=0;i<3;i++){const v=7+Math.random()*7;emit(q.x+d*1.2*cos(w),hAt(q.x,q.z)+2.4,q.z+1.2*sin(w),d*v*cos(w),3.4+Math.random()*2.8,v*sin(w)+(Math.random()-.5)*2,1.6)}}
  if(!paused)for(let i=0;i<NP;i++){const p=pv[i];if(p.t<=0){pp[i*3+1]=-999;continue}p.t-=dt;p.y-=4.5*dt;pp[i*3]+=p.x*dt;pp[i*3+1]+=p.y*dt;pp[i*3+2]+=p.z*dt}pg.attributes.position.needsUpdate=true;
@@ -552,11 +562,11 @@ function view(dt,time){const t=G?((G.t%24)+24)%24:8.3,dl=ss(6.5,8.7,t)*(1-ss(16,
  ren.render(scene,cam)}
 
 // ===== Schleife =====
-let last=0,ht=0,st=0,fr=0,ft=0;
+let last=0,ht=0,st=0,fr=0,ft=0,lahm=0;
 function loop(now){const raw=(now-last)/1000,dt=clamp(raw||0,0,.05);last=now;
  if(mode==='play'&&!paused){if(G.phase==='night'){drive(dt);if(mate.on)mateStep(dt);nature(dt*12/NIGHT_S);if(G.t>=32)endNight()}else for(let i=0;i<ff*2&&!paused;i++)dayStep(dt/2);
   if(mt>0&&(mt-=dt)<=0)$('msg').hidden=true;if((ht-=dt)<0){ht=.4;hud()}if((st+=dt)>20){st=0;save()}}
- if(raw<.5){fr++;ft+=raw;if(ft>3){if(fr/ft<32&&pr>1){pr=max(1,pr-.35);size()}fr=ft=0}}   // bei ruckelndem Bild Auflösung senken
+ if(raw<.5){fr++;ft+=raw;if(ft>3){lahm=fr/ft<23?lahm+1:0;if(lahm>1&&pr>1.3){pr=max(1.3,pr-.35);lahm=0;size()}fr=ft=0}}   // bei ruckelndem Bild Auflösung senken
  view(dt,now/1000);requestAnimationFrame(loop)}
 function boot(d){const has=load(d);if(!has)G=null;buildAll();if(!has)home();else apply();if(!G){poles.forEach((m,i)=>m.visible=ANCHM[i].visible=!i);BAHN[1].g.visible=hut.visible=false;CAN.forEach((c,i)=>c.g.visible=i<2)}grafik();
  card(`<h1>Pistenchef</h1><p>Nachts präparierst du mit der Raupe die Pisten, tagsüber fährst du den Sessellift. Mit den Einnahmen baust du dein Skigebiet aus.</p>`+(has?`<button class="main" data-a="cont:0">Weiter mit Tag ${G.day}</button><button data-a="new:0" style="background:#e2eaf1">Neues Spiel</button>`:'<button class="main" data-a="new:0">Erste Nachtschicht starten</button>'),false);
