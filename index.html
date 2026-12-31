@@ -26,7 +26,7 @@ h1,h2,b{font-family:"Barlow Condensed",system-ui,sans-serif}
 #info div{font-size:13px;white-space:nowrap}#info b{display:block;font-size:21px;line-height:1.1;font-variant-numeric:tabular-nums}
 #msg{position:fixed;top:calc(74px + var(--sat));left:var(--sal);width:min(310px,calc(100% - 160px));background:var(--ink);color:#fff;border-radius:10px;padding:9px 12px;font-size:15px;pointer-events:none}
 #msg.al{background:#c4170c;font-weight:600}
-#map{position:fixed;top:calc(74px + var(--sat));right:var(--sar);width:128px;height:160px;border-radius:10px;border:2px solid #fff;background:#24435e;pointer-events:none}
+#map{position:fixed;top:calc(74px + var(--sat));right:var(--sar);width:128px;height:160px;border-radius:10px;border:2px solid #fff;background:#24435e;cursor:pointer;touch-action:manipulation}
 #joy{position:fixed;left:calc(var(--sal) + 8px);bottom:calc(20px + var(--sab));width:138px;height:138px;border-radius:50%;background:rgba(16,38,59,.5);border:2px solid rgba(255,255,255,.75);touch-action:none}
 #joy i{position:absolute;left:27.5%;top:27.5%;width:45%;height:45%;border-radius:50%;background:#fff}
 #nb{position:fixed;right:var(--sar);bottom:calc(20px + var(--sab));display:grid;grid-template-columns:86px 86px;gap:8px}
@@ -45,6 +45,8 @@ input[type=range]{width:100%;height:36px;accent-color:var(--o);margin:0;touch-ac
 #card{background:#fff;border-radius:18px;padding:20px;width:min(440px,100%);max-height:100%;overflow:auto;display:grid;gap:12px}
 h1{font-size:46px;line-height:1;margin:0}h2{font-size:28px;line-height:1.05;margin:0}p{margin:0}
 #card ul{list-style:none;margin:0;padding:0}
+.kg{display:grid;gap:12px;align-items:start}.kg canvas{width:100%;max-width:300px;display:block;margin:auto;border-radius:10px;background:#24435e}.lg{font-size:13px;display:flex;flex-wrap:wrap;gap:2px 5px;align-items:center;margin-top:6px}.lg i{width:12px;height:12px;border-radius:3px;border:1px solid #46596b}
+.kg .ba{height:8px;border-radius:4px;background:#f0823c;overflow:hidden;margin:3px 0}.kg .ba u{display:block;height:100%;background:#2f9fe0}.kg li>span{flex:1}
 #card textarea{font:16px/1.3 ui-monospace,Menlo,monospace;width:100%;border:2px solid #9fb2c3;border-radius:10px;padding:8px;-webkit-user-select:text;user-select:text;resize:none;overflow-wrap:anywhere}#card>button:not(.main){background:#e2eaf1}
 #card li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-top:1px solid #d3dde6}
 #card li b{font-size:19px;white-space:nowrap}#card li span small{display:block;font-size:14px;color:#46596b}
@@ -68,12 +70,12 @@ h1{font-size:46px;line-height:1;margin:0}h2{font-size:28px;line-height:1.05;marg
  #nb{grid-template-columns:66px 66px 66px;gap:6px;bottom:calc(8px + var(--sab))}#nb button{min-height:46px;padding:2px;font-size:15px;line-height:1}
  #db{left:auto;margin:0;width:236px;bottom:calc(8px + var(--sab));padding:7px 10px;gap:2px;border-radius:10px}#db label{font-size:13px;line-height:1.25;align-items:center}#db label b{font-size:17px;white-space:nowrap}#db .r{gap:5px}#db button{min-height:40px;padding:2px;font-size:15px}#db .tabs button{min-height:34px}#db input{height:32px}
  #ov,#ov.dim{align-items:end;padding:6px var(--sar) calc(8px + var(--sab)) var(--sal)}.emb #ov{padding-bottom:calc(var(--bar) - 4px)}
- #card{width:min(560px,100%);padding:12px 16px;gap:8px;border-radius:12px;font-size:15px}h1{font-size:32px}h2{font-size:23px}#card li{padding:4px 0}.main{min-height:44px;font-size:18px}#card>.x{position:sticky;top:0;z-index:1;order:-1;justify-self:end;width:auto;min-height:0;height:38px;align-self:start;padding:4px 18px;margin-bottom:-46px}#card h2{line-height:38px;position:sticky;top:-12px;z-index:1;background:#fff;box-shadow:0 -12px 0 #fff;padding-block:4px}#card>.x{z-index:2}}
+ #card{width:min(560px,100%);padding:12px 16px;gap:8px;border-radius:12px;font-size:15px}h1{font-size:32px}h2{font-size:23px}#card li{padding:4px 0}.main{min-height:44px;font-size:18px}.kg{grid-template-columns:minmax(0,170px) minmax(0,1fr)}.kg>div{position:sticky;top:44px}#card>.x{position:sticky;top:0;z-index:1;order:-1;justify-self:end;width:auto;min-height:0;height:38px;align-self:start;padding:4px 18px;margin-bottom:-46px}#card h2{line-height:38px;position:sticky;top:-12px;z-index:1;background:#fff;box-shadow:0 -12px 0 #fff;padding-block:4px}#card>.x{z-index:2}}
 @media(max-height:520px) and (max-width:700px){#db{width:190px}#db button{font-size:14px}}
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="top" hidden><div id="info"><div><b id="iT"></b><span id="iD"></span></div><div><b id="iM"></b>CHF</div><div><b id="iQ"></b>Pisten</div></div><button id="menu">Betrieb</button></div>
-<div id="msg" role="status" hidden></div><canvas id="map" width="128" height="160" hidden></canvas>
+<div id="msg" role="status" hidden></div><canvas id="map" width="256" height="320" role="button" tabindex="0" aria-label="Pistenplan öffnen" hidden></canvas>
 <div id="night" hidden><div id="gauge"><span><b id="gV">0</b> km/h</span><span>Steigung <b id="gS">0</b> %</span><span>Diesel <b id="gF">100</b> %</span></div>
 <div id="joy" aria-label="Lenkung"><i></i></div>
 <div id="nb"><button id="bT"></button><button id="bB"></button><button id="bH"></button><button id="bW"></button><button id="bV"></button><button id="bE">Nacht<small>beenden</small></button></div></div>
@@ -301,11 +303,26 @@ const clock=()=>{const h=((G.t%24)+24)%24,m=floor(h*60/10)*10;return String(floo
 const temp=()=>Math.round(WET[G.wet].t-3*cos((G.t-14)/12*PI)*-1-(G.phase==='night'?2:0));
 const qual=()=>{const o=offene();return o.reduce((a,p)=>a+Q[p],0)/o.length};
 const mg=$('map').getContext('2d'),mc=document.createElement('canvas');mc.width=NX;mc.height=NZ;const mx=mc.getContext('2d'),mi=mx.createImageData(NX,NZ);
+// Karte zeichnen: klein in der Ecke (k=1) oder gross mit Beschriftung
+function plan(g,W,H,k){const X=x=>(X1-x)/(X1-X0)*W,Z=z=>H-z/480*H,gross=k>2,pt=(x,z,c,q)=>{g.fillStyle=c;g.beginPath();g.arc(X(x),Z(z),q*k,0,7);g.fill()},txt=(t,x,z,c='#fff')=>{g.font='600 '+Math.round(9.5*k)+'px "Barlow Condensed",system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=3*k;g.lineJoin='round';g.strokeStyle='#10263b';const b=g.measureText(t).width/2+3*k,px=clamp(X(x),b,W-b);g.strokeText(t,px,Z(z));g.fillStyle=c;g.fillText(t,px,Z(z))};
+ g.imageSmoothingEnabled=true;g.drawImage(mc,0,0,W,H);for(let l=0;l<2;l++)if(offen(l)){g.fillStyle='#fff';g.fillRect(X(LXS[l])-.5*k,Z(ZB),k,Z(ZA)-Z(ZB))}
+ for(const c of CAN)if(c.own)pt(c.x,c.z,c.on?'#7fd0ff':'#8fa3b5',gross?3:2.5);
+ if(gross){for(const i of offene()){const q=PISTE[i];txt(q.name,q.c(275)+q.s*4,275)}BAHN.forEach((b,l)=>{if(offen(l))txt(l?'Gondel':'Lift',LXS[l],180)});txt('Garage',GAR[0],12);for(const i of offene())if(i%2)pt(...ANCH[i],'#f2c230',2.6)}
+ if(G.phase==='night'){if(mate.on)pt(mate.x,mate.z,'#10263b',4.4),pt(mate.x,mate.z,'#f2c230',3.4);pt(cars.x,cars.z,'#000',5);pt(cars.x,cars.z,'#e84a10',3.8)}
+ if(R){if(R.st<2)pt(R.p.x,R.p.z,'#fff',6),pt(R.p.x,R.p.z,'#c4170c',4.2);if(R.on)pt(sl.x,sl.z,'#000',4.6),pt(sl.x,sl.z,'#f2c230',3.4)}}
+function karte(){hud();const st=PISTE.map(()=>({n:0,g:0,d:0,s:0}));for(let k=0;k<N;k++)if(pm[k]){const q=st[pm[k]-1];q.n++;q.s+=snow[k];if(groom[k]>.7)q.g++;if(snow[k]<.12)q.d++}
+ const pz=(a,b)=>Math.round(a/b*100),rat=q=>q.d/q.n>.03?'Braucht Schnee: '+pz(q.d,q.n)+' % dünne Stellen':q.g/q.n<.75?(G.phase==='night'?'Noch präparieren':'Schlechter Zustand'):'In gutem Zustand';
+ const an=CAN.filter(c=>c.on).length,ha=CAN.filter(c=>c.own).length,to=G.phase==='night'?mate.on:0;
+ card(`<h2>Pistenplan</h2><div class="kg"><div><canvas id="gk" width="512" height="640" role="img" aria-label="Karte des Skigebiets"></canvas><p class="lg"><i style="background:#ebf7ff"></i>präpariert <i style="background:#f0823c"></i>unpräpariert <i style="background:#784e28"></i>zu wenig Schnee</p></div><ul>`+
+ offene().map(i=>{const q=st[i],zu=G.phase==='day'&&G.zu&&(i===1||i===3);return`<li><span>${PISTE[i].name}${zu?', geschlossen':to&&G.fp===i?', zweiter Fahrer':''}<small>${pz(q.g,q.n)} % präpariert, ${Math.round(q.s/q.n*100)} cm Schnee</small><small class="ba"><u style="width:${pz(q.g,q.n)}%"></u></small><small>${rat(q)}</small></span><b>${Math.round(Q[i]*100)} %</b></li>`}).join('')+
+ `<li><span>Schneekanonen<small>Hellblaue Punkte laufen</small></span><b>${an} von ${ha} an</b></li>`+
+ (G.phase==='night'?`<li><span>Raupe<small>Oranger Punkt${to?', zweiter Fahrer gelb':''}</small></span><b>${Math.round(cars.fuel)} % Diesel</b></li><li><span>Zeit bis zum Morgen</span><b>${max(0,32-G.t).toFixed(1).replace('.',',')} Std.</b></li>`:BAHN.map((b,l)=>offen(l)?`<li><span>${b.name}</span><b>${sk.filter(q=>q.s==='q'&&q.l===l).length} warten</b></li>`:'').join('')+(R?'<li><span>Unfall<small>Roter Punkt auf der Karte</small></span></li>':''))+
+ (offen(1)&&G.own.schwarz||G.own.rot?'<li><span><small>Gelbe Punkte oben an den steilen Pisten: Säulen für die Winde</small></span></li>':'')+
+ '</ul></div><button class="main x" data-a="close:0">Weiter</button>');$('card').scrollTop=0;plan($('gk').getContext('2d'),512,640,2.6)}
+$('map').onclick=()=>{if(!paused){sure=0;audio();karte()}};$('map').onkeydown=e=>{if(e.code==='Enter'||e.code==='Space'){e.preventDefault();$('map').click()}};
 function hud(){measure();$('iT').textContent=clock();$('iD').textContent='Tag '+G.day+', '+temp()+' °C';$('iM').textContent=chf(G.money);$('iQ').textContent=Math.round(qual()*100)+' %';
  for(let k=0;k<N;k++){const o=(NZ-1-floor(k/NX))*NX+(NX-1-k%NX),p=pm[k];let r=36,g=67,b=94;if(p&&open(p-1)){const q=groom[k];if(snow[k]<.09)r=120,g=78,b=40;else r=lerp(240,235,q),g=lerp(130,247,q),b=lerp(60,255,q)}mi.data[o*4]=r;mi.data[o*4+1]=g;mi.data[o*4+2]=b;mi.data[o*4+3]=255}
- mx.putImageData(mi,0,0);mg.drawImage(mc,0,0,128,160);const pt=(x,z,c,r)=>{mg.fillStyle=c;mg.beginPath();mg.arc((X1-x)/(X1-X0)*128,160-z/480*160,r,0,7);mg.fill()};mg.fillStyle='#fff';for(let l=0;l<2;l++)if(offen(l))mg.fillRect((X1-LXS[l])/(X1-X0)*128-.5,14,1,132);
- for(const c of CAN)if(c.own)pt(c.x,c.z,c.on?'#7fd0ff':'#8fa3b5',2.5);if(G.phase==='night')mate.on&&pt(mate.x,mate.z,'#f2c230',3.4),pt(cars.x,cars.z,'#000',5),pt(cars.x,cars.z,'#e84a10',3.8);
- if(R){if(R.st<2)pt(R.p.x,R.p.z,'#fff',6),pt(R.p.x,R.p.z,'#c4170c',4.2);if(R.on)pt(sl.x,sl.z,'#000',4.6),pt(sl.x,sl.z,'#f2c230',3.4)}
+ mx.putImageData(mi,0,0);plan(mg,256,320,2);
  if(G.phase==='day'){const qn=sk.filter(s=>s.s==='q'&&s.l===bi).length;$('lS').textContent=qn+' warten hier, '+G.came+' Gäste, Zufriedenheit '+Math.round(G.rep)+' %';speed()}btns()}
 const speed=()=>{const L=BAHN[bi];$('spd').value=L.t*10;$('bl').hidden=!offen(1);BAHN.forEach((b,i)=>{const e=$('bl'+i);e.className=(i===bi?'on ':'')+(b.ev?'al':'')});$('lV').textContent=L.t.toFixed(1).replace('.',',')+' m/s'};
 const bahnW=i=>{bi=i;speed()};
@@ -327,7 +344,7 @@ function menu(){vorschau();const t=[['ziele','Ziele'],['schnee','Schnee'],['kauf
  if(tab==='preis')h+='<ul>'+li(`Pistenraupe<small>Zustand ${Math.round(G.zst)} %. Unter 40 % wird sie langsamer</small>`,G.zst<97?knopf('rep:0',chf(repk())+' CHF',G.money<repk()?'disabled':''):'<b>In Ordnung</b>')+(G.own.fahrer?li('Zweiter Fahrer<small>Präpariert diese Piste</small>',knopf('fp:0',PISTE[G.fp].name)):'')+li('Tageskarte<small>Hohe Preise schrecken Gäste ab</small>',`<span class="tabs"><button data-a="pr:-5" aria-label="billiger">−</button><b>${G.price} CHF</b><button data-a="pr:5" aria-label="teurer">+</button></span>`)+li('Zufriedenheit',`<b>${Math.round(G.rep)} %</b>`)+li('Grafik<small>Sparsam hilft, wenn das Bild ruckelt</small>',knopf('gfx:0',spar?'Sparsam':'Schön'))+li('Ton',knopf('snd:0',sound?'An':'Aus'))+li('Spielstand sichern<small>Als Code kopieren oder einen Code laden</small>',knopf('code:0','Öffnen'))+li('Neues Spiel<small>Beginnt wieder bei Tag 1</small>',knopf('reset:0','Neu beginnen'))+'</ul>';
  card(h+'<button class="main x" data-a="close:0">Weiter</button>')}
 function codeKarte(m=''){card(`<h2>Spielstand sichern</h2><p>Kopiere den Code und speichere ihn, zum Beispiel in den Notizen. Zum Laden löschst du das Feld und fügst deinen Code ein. Die genaue Schneelage wird vereinfacht übernommen.</p><textarea id="cod" rows="3" spellcheck="false" autocapitalize="off" aria-label="Sicherungscode"></textarea><p id="cm" role="status"></p>${knopf('kopie:0','Code kopieren')}${knopf('laden:0','Code aus dem Feld laden')}<button class="main x" data-a="menu:0">Zurück</button>`);$('cod').value=codeAus();$('cm').textContent=m}
-function hilfe(){card('<h2>Anleitung</h2><ul>'+[['Raupe fahren','Mit dem Knüppel links lenken und Gas geben. Mit dem Finger über das Bild wischen, um dich umzusehen.'],['Fräse','Glättet die Piste. Orange auf der Karte wird weiss.'],['Schild','Schiebt Schnee mit und deckt braune Stellen beim Fahren zu. Schnee holst du neben der Piste oder bei einer Kanone.'],['Höhe','Tief schürft mehr Schnee ab, hoch legt eine dickere Schicht.'],['Winde','Oben an der gelben Säule einhängen, dann hält die Raupe auf steilen Pisten.'],['Bahnen','Regler auf 3,5 m/s. Bei Sturz oder blockierter Türe sofort Nothalt, bei Sturm unter 2,5 m/s.'],['Rettung','Verletzt sich ein Gast, fährst du mit dem Schneemobil zum roten Kreuz, hältst an und bringst ihn zu einer Talstation.']].map(([a,b])=>li(`${a}<small>${b}</small>`,'')).join('')+'</ul><button class="main x" data-a="menu:0">Zurück</button>')}
+function hilfe(){card('<h2>Anleitung</h2><ul>'+[['Raupe fahren','Mit dem Knüppel links lenken und Gas geben. Mit dem Finger über das Bild wischen, um dich umzusehen.'],['Fräse','Glättet die Piste. Orange auf der Karte wird weiss.'],['Schild','Schiebt Schnee mit und deckt braune Stellen beim Fahren zu. Schnee holst du neben der Piste oder bei einer Kanone.'],['Höhe','Tief schürft mehr Schnee ab, hoch legt eine dickere Schicht.'],['Winde','Oben an der gelben Säule einhängen, dann hält die Raupe auf steilen Pisten.'],['Karte','Oben rechts antippen. Der Pistenplan zeigt für jede Piste, wie viel präpariert ist und wie viel Schnee liegt.'],['Bahnen','Regler auf 3,5 m/s. Bei Sturz oder blockierter Türe sofort Nothalt, bei Sturm unter 2,5 m/s.'],['Rettung','Verletzt sich ein Gast, fährst du mit dem Schneemobil zum roten Kreuz, hältst an und bringst ihn zu einer Talstation.']].map(([a,b])=>li(`${a}<small>${b}</small>`,'')).join('')+'</ul><button class="main x" data-a="menu:0">Zurück</button>')}
 let sure=0;
 $('card').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const[a,v]=b.dataset.a.split(':');
  if(a==='hilfe')return hilfe();if(a==='code'){measure();return codeKarte()}if(a==='menu')return menu();
@@ -545,7 +562,7 @@ function boot(d){const has=load(d);if(!has)G=null;buildAll();if(!has)home();else
  card(`<h1>Pistenchef</h1><p>Nachts präparierst du mit der Raupe die Pisten, tagsüber fährst du den Sessellift. Mit den Einnahmen baust du dein Skigebiet aus.</p>`+(has?`<button class="main" data-a="cont:0">Weiter mit Tag ${G.day}</button><button data-a="new:0" style="background:#e2eaf1">Neues Spiel</button>`:'<button class="main" data-a="new:0">Erste Nachtschicht starten</button>'),false);
  requestAnimationFrame(loop)}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>G&&mode==='play'?ser():{});
-window.__pc={sl,get R(){return R},rettung,rettStart,codeAus,codeEin,tief,vorschau,auftraege,baseH,snow,groom,pm,base,capa,get G(){return G},cars,mate,mateStep,BAHN,lift:BAHN[0],obst,get Q(){return Q},get sk(){return sk},joy,drive,nature,dayStep,PISTE,hud,ren,get paused(){return paused}}; // Zugriff für Tests
+window.__pc={karte,sl,get R(){return R},rettung,rettStart,codeAus,codeEin,tief,vorschau,auftraege,baseH,snow,groom,pm,base,capa,get G(){return G},cars,mate,mateStep,BAHN,lift:BAHN[0],obst,get Q(){return Q},get sk(){return sk},joy,drive,nature,dayStep,PISTE,hud,ren,get paused(){return paused}}; // Zugriff für Tests
 if(hot?.ready)hot.ready(boot);else boot(hot?.data);
 }
 </script></body></html>
