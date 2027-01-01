@@ -705,7 +705,8 @@ function view(dt,time){const t=G?((G.t%24)+24)%24:8.3,dl=ss(6.5,8.7,t)*(1-ss(16,
  sky.position.copy(cam.position);stars.position.copy(cam.position);
  const o=camMode===0&&G?.phase==='day'&&mode==='play'?(q=>V.set(q[0],hAt(...q),q[1]))(BAHN[bi].w(0,8)):camT;sun.target.position.copy(o);sun.position.set(o.x-90,o.y+120,o.z-70);
  klang();
- stufe();let b=0;for(const q of dirty){build(q);dirty.delete(q);if(++b>=5)break}
+ stufe();let b=0;if(G?.phase==='night'){const a=floor((cars.x-X0)/CS/CH),o=floor((cars.z-Z0)/CS/CH);for(let j=o-1;j<=o+1;j++)for(let i=a-1;i<=a+1;i++){const q=j*CW+i;if(i>=0&&i<CW&&dirty.delete(q)){build(q);b++}}} const n0=b; // rund um die eigene Raupe immer sofort zeichnen
+ for(const q of dirty){if(b>=max(5,n0+2))break;build(q);dirty.delete(q);b++}
  ren.render(scene,cam)}
 
 // ===== Schleife =====
