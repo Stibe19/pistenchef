@@ -214,8 +214,14 @@ const glow=new T.MeshBasicMaterial({color:0x9ec3d6}),D=new T.Object3D();
 // Umland mit Gipfeln
 {const W=3600,n=150,ge=new T.PlaneGeometry(W,W,n,n);ge.rotateX(-PI/2);ge.translate(0,0,240);const p=ge.attributes.position,C=[],c=new T.Color();
  for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),inn=min(x-X0,X1-x,z,480-z);p.setY(i,baseH(x,z)+(inn>5?-30:inn>-5?-.6:.7))}
- const g=ge.toNonIndexed();g.computeVertexNormals();const nn=g.attributes.normal;for(let i=0;i<nn.count;i+=3){const s=nn.getY(i),y=g.attributes.position.getY(i),r=s<.74&&y>60;c.set(r?(hash(i,1)>.5?0x68727e:0x7b8590):0xf0f6fd);if(SAV){const px=g.attributes.position.getX(i),pz=g.attributes.position.getZ(i),m=SD.m[0]+y*SD.k[0];if(m<1880&&m>1240&&(px<X0-20||px>X1+20||pz<-60||pz>500)&&!(px>60&&px<420&&pz>-640&&pz<-150&&m<1300)&&noise(px/110+7,pz/110)+(s<.9?.2:0)-max(0,m-1700)/500>.42)c.set(hash(i,2)>.5?0x5f7a70:0x6c857c)}for(let q=0;q<3;q++)C.push(c.r,c.g,c.b)}
+ const g=ge.toNonIndexed();g.computeVertexNormals();const nn=g.attributes.normal;for(let i=0;i<nn.count;i+=3){const s=nn.getY(i),y=g.attributes.position.getY(i),r=s<.74&&y>60;c.set(r?(hash(i,1)>.5?0x68727e:0x7b8590):0xf0f6fd);if(SAV){const px=g.attributes.position.getX(i),pz=g.attributes.position.getZ(i),m=SD.m[0]+y*SD.k[0];if(m<1880&&m>1240&&(px<-225-noise(pz/30,3)*70||px>365+noise(pz/30,8)*70||pz<-75-noise(px/30,5)*60||pz>500)&&!(px>60&&px<420&&pz>-640&&pz<-150&&m<1300)&&noise(px/110+7,pz/110)+(s<.9?.2:0)-max(0,m-1700)/500>.42)c.set(hash(i,2)>.5?0x5f7a70:0x6c857c)}for(let q=0;q<3;q++)C.push(c.r,c.g,c.b)}
  g.setAttribute('color',new T.Float32BufferAttribute(C,3));scene.add(new T.Mesh(g,lam))}
+
+// Saum rund um das feine Gelände, damit zum Umland kein Spalt bleibt
+{const P=[],M=[],C=[],rand=[];for(let i=0;i<NX;i++)rand.push([i,0]);for(let j=1;j<NZ;j++)rand.push([NX-1,j]);for(let i=NX-2;i>=0;i--)rand.push([i,NZ-1]);for(let j=NZ-2;j>=0;j--)rand.push([0,j]);
+ const q=(a,t)=>{const k=a[1]*NX+a[0];P.push(X0+a[0]*CS,base[k]+.6-t*9,a[1]*CS);M.push(0,1,0);C.push(.94,.965,.99)};for(let i=0;i<rand.length-1;i++){const a=rand[i],b=rand[i+1];q(a,0);q(b,0);q(a,1);q(b,0);q(b,1);q(a,1)}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('normal',new T.Float32BufferAttribute(M,3));g.setAttribute('color',new T.Float32BufferAttribute(C,3));
+ const g2=g.clone(),ix=[];for(let i=0;i<P.length/3;i+=3)ix.push(i,i+2,i+1);g2.setIndex(ix);scene.add(new T.Mesh(g,lam),new T.Mesh(g2,lam))}
 
 // Wald
 const obst=[];
@@ -254,7 +260,7 @@ if(SAV){ // Dorf Savognin aus echten Grundrissen
   else if(n==='Son Mitgel'){const m=add([[cyl(d*.52,d*.52,5,8),0xf8f2e4,0,1.5],[cone(d*.62,2.4,8),0xf4f8fd,0,5.2]]);m.position.set(x,bod(x,z),z);m.rotation.y=ry;haus(x,z,w,d*.5,ry,3,0xf8f2e4,0xf4f8fd,.6,0);turm(...at(w*.4,-d*.45),1.6,7.6,5.2)}
   else if(n==='Nossa Donna'){haus(x,z,w,d*.8,ry,4,0xfaf5ea,0xf4f8fd,.75,0);turm(...at(-w*.45,d*.45),1.7,8.6,5.6)}
   else{haus(x,z,w*.8,d*.7,ry,2.6,0xf1ece0,0xf4f8fd,.7,0);turm(...at(-w*.4,0),1.2,5,2.4)}}
- const band=(l,b,col,e)=>{for(let i=0;i<l.length-2;i+=2){const[x,z,u,v]=l.slice(i,i+4),L=hypot(u-x,v-z);if(!L)continue;const n=max(1,Math.ceil(L/9)),q=-(v-z)/L*b,r=(u-x)/L*b,ex=(u-x)/L*b*.6,ez=(v-z)/L*b*.6;for(let k=0;k<n;k++){const a=k/n,c=(k+1)/n,A=[lerp(x,u,a)-(k?0:ex),lerp(z,v,a)-(k?0:ez)],B=[lerp(x,u,c)+(k<n-1?0:ex),lerp(z,v,c)+(k<n-1?0:ez)],p=(o,s)=>[o[0]+q*s,bod(o[0]+q*s,o[1]+r*s)+e,o[1]+r*s];W.f(col,p(A,1),p(B,1),p(B,-1),p(A,-1))}}};
+ const band=(l,b,col,e)=>{for(let i=0;i<l.length-2;i+=2){const[x,z,u,v]=l.slice(i,i+4),L=hypot(u-x,v-z);if(!L||max(z,v)>-45&&max(x,u)>-260&&min(x,u)<400)continue;const n=max(1,Math.ceil(L/9)),q=-(v-z)/L*b,r=(u-x)/L*b,ex=(u-x)/L*b*.6,ez=(v-z)/L*b*.6;for(let k=0;k<n;k++){const a=k/n,c=(k+1)/n,A=[lerp(x,u,a)-(k?0:ex),lerp(z,v,a)-(k?0:ez)],B=[lerp(x,u,c)+(k<n-1?0:ex),lerp(z,v,c)+(k<n-1?0:ez)],p=(o,s)=>[o[0]+q*s,bod(o[0]+q*s,o[1]+r*s)+e,o[1]+r*s];W.f(col,p(A,1),p(B,1),p(B,-1),p(A,-1))}}};
  for(const l of DORF.st.s)band(l,.55,0xc9d0d8,.3);for(const l of DORF.st.n)band(l,.8,0xa9b2bb,.36);for(const l of DORF.ba)band(l,.6,0x5f8499,.33);for(const l of DORF.fl)band(l,1.4,0x3f6f88,.42);for(const l of DORF.st.h)band(l,1.15,0x5d666f,.5);
  for(const l of DORF.see){const v=[];for(let i=0;i<l.length-2;i+=2)v.push(new T.Vector2(l[i],l[i+1]));const y=max(...v.map(q=>bod(q.x,q.y)))+.25;for(const t of T.ShapeUtils.triangulateShape(v,[])){const q=t.map(i=>[v[i].x,y,v[i].y]);const k=(q[1][0]-q[0][0])*(q[2][2]-q[0][2])-(q[1][2]-q[0][2])*(q[2][0]-q[0][0]);W.f(0xbfdcea,...(k>0?[q[0],q[2],q[1]]:q))}}
  for(const m of[H,F,W])m.fertig()
@@ -436,7 +442,7 @@ $('card').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const[a,
 $('menu').onclick=()=>{sure=0;menu()};
 
 // ===== Ablauf Tag und Nacht =====
-function home(){Object.assign(cars,{x:GAR[0]-10,z:GAR[1]+16,h:-.3,v:0,fuel:100,till:false,blade:false,load:0,winch:-1})}
+function home(){Object.assign(cars,{x:GAR[0]-10,z:GAR[1]+16,y:0,f:0,r:0,h:-.3,v:0,fuel:100,till:false,blade:false,load:0,winch:-1})}
 function nextWeather(){vorschau();const f=G.fc.shift();G.wet=f.w;G.ev=f.e;G.zu=0;G.risk=0;vorschau();auftraege()}
 function begin(ph,fresh){mode='play';G.phase=ph;if(fresh){G.t=ph==='night'?20:8.5}apply();sk=[];for(const b of BAHN){b.load.forEach(c=>c.length=0);Object.assign(b,{v:0,t:0,ev:null,hold:0})}bi=0;weg=-1;for(const m of mates)m.on=false,m.p=-1;R=null;orb={y:0,p:.32,z:1};look=0;ff=1;$('ff').textContent='Tempo 1×';
  if(ph==='night'){if(fresh)home();schichten();cat.visible=true;if(fresh&&G.day===1)G.on=[...G.can];if(G.on.length)apply();say(G.day===1&&fresh?(SAV?'Willkommen in Savognin! Fahr zur blauen Piste Monas rechts von der Gondel. ':'Fahr zur blauen Piste links vom Lift. ')+'Fräse und Schild einschalten und bergauf fahren. Orange heisst: noch präparieren. Rot heisst: zu wenig Schnee, den verteilt das Schild von selbst.':(G.ev?'Morgen: '+EV[G.ev][0]+'. ':'')+WET[G.wet].n+'. '+(G.wet===1?'Neuschnee deckt frische Spuren zu, also besser spät präparieren.':G.wet===3?'Zu mild für die Kanonen.':'Orange Stellen brauchen die Fräse, rote zuerst Schnee.'),false,14)}
